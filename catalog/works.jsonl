@@ -43,6 +43,7 @@
 {"song_id": "0d2e21b7-c724-4a50-9370-e790302980d1", "canonical_title": "밝아오지 않는 밤의 릴리", "original_title": null, "artist": "카사무라 토타", "aliases": [], "external_ids": {}}
 {"song_id": "0d7d5d1c-2089-409f-8261-8a99295cd4a5", "canonical_title": "사리시노하라", "original_title": null, "artist": "미키토P", "aliases": [], "external_ids": {}}
 {"song_id": "0d83fcc3-f553-47d4-a0c2-5392988f93da", "canonical_title": "Manic", "original_title": null, "artist": "*Luna", "aliases": [], "external_ids": {}}
+{"song_id": "0dae3bf3-9596-46e3-a841-4654eed1d17f", "canonical_title": "아틸란티스 소녀", "original_title": null, "artist": "보아", "aliases": [], "external_ids": {}}
 {"song_id": "0db82b8b-b611-4a0e-8d9a-837bfdc9db27", "canonical_title": "로맨틱 브레이커", "original_title": null, "artist": "피스톤P", "aliases": [], "external_ids": {}}
 {"song_id": "0e6c33e8-de2d-4257-a3f3-c25dfb7fd63b", "canonical_title": "토리노코시티", "original_title": null, "artist": "40mP", "aliases": ["토리노코 시티"], "external_ids": {}}
 {"song_id": "0e8f22e9-5278-4555-bd4f-6c9042962736", "canonical_title": "파돌리기송(Ievan Polkka)", "original_title": null, "artist": "Otomania", "aliases": [], "external_ids": {}}
@@ -121,21 +122,24 @@
 {"song_id": "26eef315-0d90-4eb0-a558-2a479957fc34", "canonical_title": "밀월 Un Deux Trois", "original_title": null, "artist": "DATEKEN", "aliases": [], "external_ids": {}}
 {"song_id": "273b1bcd-17d3-470a-8fa4-8057e03b5382", "canonical_title": "시리우스의 심장", "original_title": null, "artist": "이세계정서", "aliases": [], "external_ids": {}}
 {"song_id": "274cb6c2-cc14-4d3f-9775-1b8f8433e246", "canonical_title": "자주(自主)", "original_title": null, "artist": "Roce", "aliases": [], "external_ids": {}}
+{"song_id": "27584091-89ba-4a14-b6ad-9d38146987d3", "canonical_title": "모니터링(Best Friend Remix)", "original_title": null, "artist": "DECO*27", "aliases": [], "external_ids": {}}
 {"song_id": "276e0c1a-5e30-4ce3-85c5-efef27eec640", "canonical_title": "Heartful Song", "original_title": null, "artist": "수호 캐릭터! ost (호시나 우타우)", "aliases": [], "external_ids": {}}
 {"song_id": "27f51be6-37d4-4c9b-881e-a7c39dbd15d7", "canonical_title": "오늘", "original_title": null, "artist": "오왠", "aliases": [], "external_ids": {}}
 {"song_id": "27fdc13d-8e7c-4a07-a6c4-82a3e8140301", "canonical_title": "인연", "original_title": null, "artist": "이선희 (윤민수, 신용재)", "aliases": [], "external_ids": {}}
-{"song_id": "287b1a57-2a0f-44c1-b1d2-0939e4fcd968", "canonical_title": "연애 서큘레이션", "original_title": null, "artist": "바케모노가타리ost", "aliases": [], "external_ids": {}}
+{"song_id": "287b1a57-2a0f-44c1-b1d2-0939e4fcd968", "canonical_title": "연애 서큘레이션", "original_title": null, "artist": "바케모노가타리ost", "aliases": ["연애서큘레이션(바케모노가타리OP)", "연애서큘레이션"], "external_ids": {}}
 {"song_id": "291a1b01-133c-446e-98a9-d417e876aab4", "canonical_title": "슬로 모션", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "29360dc2-e5c0-4ba2-ba67-b4312c66ec81", "canonical_title": "절정찬가", "original_title": null, "artist": "Wanuka(와누카)", "aliases": [], "external_ids": {}}
 {"song_id": "294e2485-b507-413c-a52d-a81543a2ccf7", "canonical_title": "나는 아픈 건 딱 질색이니까", "original_title": null, "artist": "(여자)아이들", "aliases": [], "external_ids": {}}
 {"song_id": "29605b03-18c7-4b2a-8727-d3fc7e3c74eb", "canonical_title": "Alone", "original_title": null, "artist": "HAKASE K", "aliases": [], "external_ids": {}}
 {"song_id": "2a371fe9-65b5-4dd5-b43a-c9b32e9ab543", "canonical_title": "금요일의 아침인사", "original_title": null, "artist": "HoneyWorks", "aliases": [], "external_ids": {}}
+{"song_id": "2a484028-8cc5-4f1f-b21a-217401eec0be", "canonical_title": "외톨이", "original_title": null, "artist": "아웃사이더", "aliases": [], "external_ids": {}}
 {"song_id": "2a88d784-e4b4-43a4-85ba-9a88583d970c", "canonical_title": "블랙★록 슈터", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "2acaa6f1-a299-4c0b-8f60-fd78bab5530d", "canonical_title": "도레미파 론도", "original_title": null, "artist": "40mP", "aliases": ["도레미파론도"], "external_ids": {}}
 {"song_id": "2b1058a1-4f83-42b8-b99c-1c9f6cc1b58c", "canonical_title": "우리는 생각한다, 그러므로 우리는 존재한다", "original_title": null, "artist": "가면라이더 고스트ost (키시단)", "aliases": [], "external_ids": {}}
 {"song_id": "2b2026c6-8ca1-4ee3-8fc5-19e107a4fa2e", "canonical_title": "우주를 줄게", "original_title": null, "artist": "볼빨간사춘기", "aliases": [], "external_ids": {}}
 {"song_id": "2c0db494-b990-437c-b7a0-28f41368094b", "canonical_title": "로스트원의 호곡", "original_title": null, "artist": "Neru", "aliases": [], "external_ids": {}}
 {"song_id": "2c289fbe-9dc7-4007-8cfa-4d62c8e031f0", "canonical_title": "라일락", "original_title": null, "artist": "Mrs. GREEN APPLE", "aliases": [], "external_ids": {}}
+{"song_id": "2c50d137-269b-4dc2-af5d-01f8b16a3577", "canonical_title": "포장마차", "original_title": null, "artist": "황인욱", "aliases": [], "external_ids": {}}
 {"song_id": "2c737c72-8170-4876-844f-622609185467", "canonical_title": "홍련", "original_title": null, "artist": "노래맛 김쿠키", "aliases": [], "external_ids": {}}
 {"song_id": "2cf85ef8-7f72-4b11-8aa8-71df4a5c0ef8", "canonical_title": "My Dearest", "original_title": null, "artist": "Supercell", "aliases": ["My dearest"], "external_ids": {}}
 {"song_id": "2d10fbc0-ef45-4feb-9ef0-b195ce478924", "canonical_title": "twitter(트위터)", "original_title": null, "artist": "다르빗슈P", "aliases": [], "external_ids": {}}
@@ -217,6 +221,7 @@
 {"song_id": "40f230c2-5d9a-4bd9-9a15-2cdacf18780e", "canonical_title": "사이렌", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "41319fbb-d33d-46c5-8a86-f0481d6e8c0b", "canonical_title": "이름에게", "original_title": null, "artist": "아이유", "aliases": [], "external_ids": {}}
 {"song_id": "41529b0c-a551-48e5-ba82-c74c5fb5f6bb", "canonical_title": "수권전대 게키레인저", "original_title": null, "artist": "수권전대 게키레인저op", "aliases": [], "external_ids": {}}
+{"song_id": "415e9d4c-079e-48c8-b38e-985d33d34dde", "canonical_title": "honey", "original_title": null, "artist": "김장훈", "aliases": [], "external_ids": {}}
 {"song_id": "4171a5ef-b6c6-4e3b-b0eb-9ef9a8cd9dd3", "canonical_title": "Dynamite", "original_title": null, "artist": "BTS", "aliases": [], "external_ids": {}}
 {"song_id": "41910e3e-174c-4d81-9f5d-987fa1af75ab", "canonical_title": "울려퍼져라", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "419477ab-2f2f-40ce-b1da-30dc109a959d", "canonical_title": "모자이크 롤", "original_title": null, "artist": "DECO*27", "aliases": ["모자이크롤", "모자이크 롤 (Reloaded ver.)"], "external_ids": {}}
@@ -256,6 +261,7 @@
 {"song_id": "4d1a87a4-b920-44e1-a7e1-8a61f5c672a8", "canonical_title": "주저하는 연인들을 위해", "original_title": null, "artist": "잔나비", "aliases": [], "external_ids": {}}
 {"song_id": "4d1eabab-5c83-4c9c-ba25-e12d09e1d67f", "canonical_title": "작은 사랑의 노래", "original_title": null, "artist": "MONGOL800(아마츠키 Remix)", "aliases": [], "external_ids": {}}
 {"song_id": "4e38a5f2-736b-4954-b69f-bbdbdb3c2f1d", "canonical_title": "내일로의 편지", "original_title": null, "artist": "테시마 아오이", "aliases": [], "external_ids": {}}
+{"song_id": "4e6d62c1-06a8-4212-8359-dbc1ae39c154", "canonical_title": "붉은장미", "original_title": null, "artist": "우예린", "aliases": [], "external_ids": {}}
 {"song_id": "4e914595-9423-4b02-b302-28ddc41fd8fd", "canonical_title": "No Logic", "original_title": null, "artist": "지미섬P", "aliases": [], "external_ids": {}}
 {"song_id": "4eba5529-8d91-4a34-ba77-4b3d3eadd6b1", "canonical_title": "인도어계라면 트랙메이커", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "4ec4fa57-b789-41e0-97fe-3c49e1ab92e9", "canonical_title": "겁쟁이 몽블랑", "original_title": null, "artist": "DECO*27", "aliases": ["겁쟁이 몽블랑 (Reloaded ver.)"], "external_ids": {}}
@@ -263,6 +269,7 @@
 {"song_id": "4ee443f6-8f2e-497c-9abb-4ec9dcfc2730", "canonical_title": "나라는 것", "original_title": null, "artist": "짜구 JJAGU", "aliases": [], "external_ids": {}}
 {"song_id": "4f0885fd-1de1-4853-8dd7-8fbd926e72e3", "canonical_title": "포니", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "4fa1f68e-1d84-4e62-a3c0-66e26cf609fb", "canonical_title": "창귀", "original_title": null, "artist": "안예은", "aliases": [], "external_ids": {}}
+{"song_id": "500d594f-770a-482a-a9cf-b20884571c08", "canonical_title": "내꺼하는법", "original_title": null, "artist": "아야츠노유니", "aliases": [], "external_ids": {}}
 {"song_id": "50304974-f9f5-496f-9d52-7cc0b743d6ce", "canonical_title": "ビリミリオン(빌리밀리언)", "original_title": null, "artist": "유우리", "aliases": [], "external_ids": {}}
 {"song_id": "5078a101-63a4-406e-ac25-fd3148fce7a3", "canonical_title": "첫눈처럼 너에게 가겠다", "original_title": null, "artist": "에일리", "aliases": [], "external_ids": {}}
 {"song_id": "50a08526-2d6b-4c54-8820-88b988081ac6", "canonical_title": "캐치 캐치", "original_title": null, "artist": "YENA 최예나", "aliases": [], "external_ids": {}}
@@ -366,7 +373,7 @@
 {"song_id": "77cb112c-6aa6-4ca6-8ba6-a4104dce0c6e", "canonical_title": "I'll be Your Star", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "77d44b02-8885-48ed-89cf-cd8692d76327", "canonical_title": "쇠사슬의 소녀", "original_title": null, "artist": "노보루↑", "aliases": [], "external_ids": {}}
 {"song_id": "7865b824-0031-4cc1-a38d-e0e88909de4e", "canonical_title": "(무)책임집합체", "original_title": null, "artist": "masarada", "aliases": [], "external_ids": {}}
-{"song_id": "788c2de6-91b1-4151-b9ee-f1c37a893e36", "canonical_title": "Lemon", "original_title": null, "artist": "요네즈 켄시", "aliases": [], "external_ids": {}}
+{"song_id": "788c2de6-91b1-4151-b9ee-f1c37a893e36", "canonical_title": "Lemon", "original_title": null, "artist": "요네즈 켄시", "aliases": ["레몬(Lemon)", "레몬"], "external_ids": {}}
 {"song_id": "78f72536-e791-4e8d-99ac-7b758b2f2245", "canonical_title": "심혼수(deep coma)", "original_title": null, "artist": "하루노", "aliases": [], "external_ids": {}}
 {"song_id": "7a192a14-85de-471d-a347-759cbb6da3be", "canonical_title": "Life is SHOW TIME", "original_title": null, "artist": "가면라이더 위자드ost(키류인 쇼)", "aliases": [], "external_ids": {}}
 {"song_id": "7a2b7196-6bbc-4656-a4e4-6122bc488d0f", "canonical_title": "아야노의 행복이론", "original_title": null, "artist": "진(자연의 적P)", "aliases": [], "external_ids": {}}
@@ -420,6 +427,8 @@
 {"song_id": "89d4ea7d-c25f-4ce3-acb1-6e577f27ba7b", "canonical_title": "네가 모르는 이야기", "original_title": null, "artist": "Supercell", "aliases": [], "external_ids": {}}
 {"song_id": "89d72791-3188-4c34-a712-39e5462f9327", "canonical_title": "LaLaLa", "original_title": null, "artist": "연하늘", "aliases": [], "external_ids": {}}
 {"song_id": "8a0515b0-6da8-42d8-b874-26c189d68d2f", "canonical_title": "괴수의 꽃 노래", "original_title": null, "artist": "Vaundy", "aliases": ["괴수의 꽃노래"], "external_ids": {}}
+{"song_id": "8a0dcf5a-7deb-4491-bdcd-8a42f591b292", "canonical_title": "오리날다", "original_title": null, "artist": "체리필터", "aliases": [], "external_ids": {}}
+{"song_id": "8a243f7e-8cfb-4b8f-bca5-a3f3f3847807", "canonical_title": "피차일반(彼此一般)", "original_title": null, "artist": "음율", "aliases": ["피차일반"], "external_ids": {}}
 {"song_id": "8aafe9ed-ecfd-4ae2-9c66-d3ebe1a59e54", "canonical_title": "Connecting", "original_title": null, "artist": "halyosy", "aliases": [], "external_ids": {}}
 {"song_id": "8b302da8-6ad5-4d16-83a4-d19ef441a81a", "canonical_title": "세츠나 트립", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "8b42bdf1-448a-4e15-ad49-8378c0982486", "canonical_title": "빌런 (Villain)", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
@@ -483,12 +492,14 @@
 {"song_id": "a20cedde-4210-49c0-8b12-f8752c9604c9", "canonical_title": "사랑하고 있었는데", "original_title": null, "artist": "MARETU", "aliases": [], "external_ids": {}}
 {"song_id": "a233ab75-11a0-479a-9bc8-ccd8506b0c32", "canonical_title": "월드 이즈 마인", "original_title": null, "artist": "Supercell", "aliases": [], "external_ids": {}}
 {"song_id": "a23a1e99-8e6d-43e0-83b1-f1cc249ce912", "canonical_title": "라이어 댄스", "original_title": null, "artist": "DECO*27", "aliases": ["라이어댄스"], "external_ids": {}}
+{"song_id": "a39c4c17-f4df-44bb-aff7-6aebb8d72f02", "canonical_title": "버스안에서", "original_title": null, "artist": "자자", "aliases": [], "external_ids": {}}
 {"song_id": "a4fb2560-b6d5-48fb-93e3-c927e17c5e94", "canonical_title": "Smiling", "original_title": null, "artist": "halyosy", "aliases": ["smiling"], "external_ids": {}}
 {"song_id": "a501cba4-568e-4648-aab2-bfe9a37ab130", "canonical_title": "사건의 지평선", "original_title": null, "artist": "윤하", "aliases": ["사건의지평선"], "external_ids": {}}
 {"song_id": "a582db6a-801f-4b7d-a407-3a38f895094a", "canonical_title": "2002", "original_title": null, "artist": "Anne-Marie(앤 마리)", "aliases": [], "external_ids": {}}
 {"song_id": "a60f23fb-b45d-4776-9c34-9dc64135e66b", "canonical_title": "댄스홀", "original_title": null, "artist": "Mrs. GREEN APPLE", "aliases": [], "external_ids": {}}
 {"song_id": "a62b436a-7b75-47fe-9912-302b8e0ec0e6", "canonical_title": "선물", "original_title": null, "artist": "멜로망스", "aliases": [], "external_ids": {}}
 {"song_id": "a6bbfea3-4a61-4648-87ad-aa05bd128c15", "canonical_title": "온리 원더", "original_title": null, "artist": "프레데릭", "aliases": [], "external_ids": {}}
+{"song_id": "a6fb5cbc-fb6b-4b38-a7a6-4b420fc1fbc4", "canonical_title": "아무것도 아니야 (너의 이름은 ost)", "original_title": null, "artist": "RADWIMPS", "aliases": ["아무것도 아니야"], "external_ids": {}}
 {"song_id": "a72c25a8-ff6d-4207-8b53-a1414a25c4bd", "canonical_title": "꽃의 노래", "original_title": null, "artist": "하나땅", "aliases": [], "external_ids": {}}
 {"song_id": "a76bdfad-2cb5-4161-974a-875f4caca545", "canonical_title": "히비카세", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "a7e1a019-21ed-4393-89a6-60fadf782d13", "canonical_title": "6900000000(69억)", "original_title": null, "artist": "HAMO, kyotn", "aliases": [], "external_ids": {}}
@@ -516,6 +527,7 @@
 {"song_id": "ae967a7f-01fd-4dcf-9925-83c80ac240c2", "canonical_title": "애니멀", "original_title": null, "artist": "DECO*27", "aliases": [], "external_ids": {}}
 {"song_id": "aea10536-7a43-4099-9994-e8667cdb3131", "canonical_title": "타상연화(쏘아올린 불꽃)", "original_title": null, "artist": "요네즈 켄시 X DAOKO", "aliases": [], "external_ids": {}}
 {"song_id": "af320379-bcca-433d-8876-047e700ad2d0", "canonical_title": "Que Bom! 류소우저", "original_title": null, "artist": "기사룡전대 류소우저ed", "aliases": [], "external_ids": {}}
+{"song_id": "afdecc52-db0f-4abf-a3ff-df31f581d92b", "canonical_title": "방해쟁이Ⅱ", "original_title": null, "artist": "DECO*27", "aliases": [], "external_ids": {}}
 {"song_id": "b0101e5b-de44-4946-8bc2-daed55e9a80e", "canonical_title": "사계절의 날개", "original_title": null, "artist": "히토시즈쿠P", "aliases": [], "external_ids": {}}
 {"song_id": "b0384878-2f7d-4397-a54e-fd2e0fb47b4c", "canonical_title": "꽃이 되어라", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "b10ab38e-1456-4b60-b0cc-116c346083ac", "canonical_title": "아마도", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
@@ -561,7 +573,8 @@
 {"song_id": "be253b74-5f24-4f14-a342-de30bb8b3407", "canonical_title": "롤링 걸", "original_title": null, "artist": "wowaka", "aliases": ["롤링걸"], "external_ids": {}}
 {"song_id": "bec3e561-7dd0-44cd-9f84-67f5c72e2ffb", "canonical_title": "출발", "original_title": null, "artist": "김동률", "aliases": [], "external_ids": {}}
 {"song_id": "bef1a744-c245-4d8e-b703-172ef21440a2", "canonical_title": "Overdose", "original_title": null, "artist": "나토리", "aliases": ["overdose"], "external_ids": {}}
-{"song_id": "bf1f279a-8850-474a-887b-36548184f9d5", "canonical_title": "만찬가", "original_title": null, "artist": "tuki.", "aliases": [], "external_ids": {}}
+{"song_id": "bf1f279a-8850-474a-887b-36548184f9d5", "canonical_title": "만찬가", "original_title": null, "artist": "tuki.", "aliases": ["만찬가 (晩餐歌)"], "external_ids": {}}
+{"song_id": "bf37eca9-cf1c-447b-8e15-93e5a9833e7c", "canonical_title": "멋쟁이토마토", "original_title": null, "artist": "동요", "aliases": [], "external_ids": {}}
 {"song_id": "bfb6c6c4-3b8d-4bda-b39e-405f7abba816", "canonical_title": "뇌내혁명 걸", "original_title": null, "artist": "MARETU", "aliases": ["뇌내혁명걸"], "external_ids": {}}
 {"song_id": "c0a972a8-0056-43c4-ba43-82bed8b7f911", "canonical_title": "천사의 날개", "original_title": null, "artist": null, "aliases": [], "external_ids": {}}
 {"song_id": "c0cdc4ec-ccc9-4df8-afc4-f60e575fbe8a", "canonical_title": "테토리스", "original_title": null, "artist": "레드", "aliases": [], "external_ids": {}}
@@ -697,6 +710,7 @@
 {"song_id": "e8d43d9f-e908-4e88-9a1b-57b70878f51a", "canonical_title": "사랑해줘 사랑해줘 사랑해줘", "original_title": null, "artist": "키쿠오", "aliases": [], "external_ids": {}}
 {"song_id": "e952a1e9-face-423b-8a92-9bc8e29f2db9", "canonical_title": "Lockdown", "original_title": null, "artist": "이세계아이돌", "aliases": [], "external_ids": {}}
 {"song_id": "e95817f3-d838-4c50-8864-82213d5d5e8b", "canonical_title": "NIGHT DANCER", "original_title": null, "artist": "imase", "aliases": [], "external_ids": {}}
+{"song_id": "e9c797ac-c5d4-40a2-9a58-2ae339014f9c", "canonical_title": "드라우닝", "original_title": null, "artist": "우즈", "aliases": [], "external_ids": {}}
 {"song_id": "e9ca460d-86c0-43fa-ab41-40b1edb6e58d", "canonical_title": "기라기라", "original_title": null, "artist": "Ado", "aliases": [], "external_ids": {}}
 {"song_id": "ea10e879-161e-4558-98e1-a2fec6df6c56", "canonical_title": "건물 사이에 피어난 장미", "original_title": null, "artist": "문시우 Si0w0", "aliases": [], "external_ids": {}}
 {"song_id": "eafd6c7c-21ac-4705-919e-ec84d23fc643", "canonical_title": "질풍가도", "original_title": null, "artist": "쾌걸 근육맨 2세ost(유정석)", "aliases": [], "external_ids": {}}
@@ -731,13 +745,14 @@
 {"song_id": "f5171406-2e41-42ac-87fa-462289b78082", "canonical_title": "스물다섯, 스물하나", "original_title": null, "artist": "자우림", "aliases": ["스물다섯 스물하나"], "external_ids": {}}
 {"song_id": "f53885f2-1675-417d-9f64-605a5b1a3b16", "canonical_title": "그저 네게 맑아라", "original_title": null, "artist": "요루시카", "aliases": [], "external_ids": {}}
 {"song_id": "f5cd8b3c-2183-450a-bb9c-5902f9525f7b", "canonical_title": "목련 필 무렵", "original_title": null, "artist": "마우쥐", "aliases": [], "external_ids": {}}
-{"song_id": "f5fb3e0c-f71f-44ab-877b-14fb70d2cb92", "canonical_title": "귀여워서 미안해", "original_title": null, "artist": "HoneyWorks", "aliases": [], "external_ids": {}}
+{"song_id": "f5fb3e0c-f71f-44ab-877b-14fb70d2cb92", "canonical_title": "귀여워서 미안해", "original_title": null, "artist": "HoneyWorks", "aliases": ["귀여워서 미안해(可愛くてごめん)"], "external_ids": {}}
 {"song_id": "f6527bb3-0970-4e5a-a9b5-6bd146076131", "canonical_title": "Glow", "original_title": null, "artist": "keeno(하츠네 미쿠)", "aliases": ["glow"], "external_ids": {}}
 {"song_id": "f67f01ed-5d29-40a8-9dcd-d8eba32ca2e9", "canonical_title": "당신의 연인이 되고 싶어", "original_title": null, "artist": "쵸큐메이", "aliases": [], "external_ids": {}}
 {"song_id": "f719b411-f7ed-47a1-8e9b-e0f7d4d30e60", "canonical_title": "라브카?", "original_title": null, "artist": "히이라기 키라이", "aliases": [], "external_ids": {}}
 {"song_id": "f72b17bd-4347-46a0-b58a-023fe6a038db", "canonical_title": "summertime", "original_title": null, "artist": "cinnamons, evening cinema", "aliases": [], "external_ids": {}}
 {"song_id": "f7512c75-759d-4e98-95ff-62ea7c9103ef", "canonical_title": "Twinkle(트윙클)", "original_title": null, "artist": "Junky", "aliases": [], "external_ids": {}}
 {"song_id": "f78efbc8-b27e-41b4-a49a-3d6a739f2913", "canonical_title": "러브치노", "original_title": null, "artist": "Junky", "aliases": [], "external_ids": {}}
+{"song_id": "f7ea62ff-ca3f-4805-b368-a6039e5d20b2", "canonical_title": "귀요미송", "original_title": null, "artist": "하리 (Hari)", "aliases": [], "external_ids": {}}
 {"song_id": "f8ad3adc-353f-48d0-a3bf-ed2bbb9ef65e", "canonical_title": "논브레스 오블리주", "original_title": null, "artist": "피노키오P", "aliases": [], "external_ids": {}}
 {"song_id": "f8b5d8bd-b930-47d6-b9df-7255dfffac82", "canonical_title": "우견의 나비", "original_title": null, "artist": "노리P", "aliases": [], "external_ids": {}}
 {"song_id": "f91f3e93-e2ed-4e8b-8df0-dcc3279d2360", "canonical_title": "Paranoia", "original_title": null, "artist": "츠나마루(메자메P)", "aliases": ["paranoia"], "external_ids": {}}
