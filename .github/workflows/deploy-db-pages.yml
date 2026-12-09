@@ -1,0 +1,80 @@
+name: Deploy Partitioned HTTP DB to GitHub Pages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag containing .lcvdb.npz (or 'latest')"
+        required: false
+        default: "latest"
+        type: string
+      stage1_origin:
+        description: "Base URL for Stage-1 packs ('./' for GitHub Pages, or https://... for R2/S3)"
+        required: false
+        default: "./"
+        type: string
+      stage2_origin:
+        description: "Base URL for Stage-2 packs ('./' for GitHub Pages, or https://... for R2/S3)"
+        required: false
+        default: "./"
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Build partitioned HTTP DB site from release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag || github.event.release.tag_name || 'latest' }}
+          STAGE1_ORIGIN: ${{ github.event.inputs.stage1_origin || './' }}
+          STAGE2_ORIGIN: ${{ github.event.inputs.stage2_origin || './' }}
+        run: |
+          EXTRA_ARGS=""
+          if [[ "$STAGE1_ORIGIN" == http* || "$STAGE2_ORIGIN" == http* ]]; then
+            EXTRA_ARGS="--omit-remote-packs"
+          fi
+          uv run --no-project --python 3.12 --with numpy python scripts/export_http_db.py \
+            --from-release "$RELEASE_TAG" \
+            --output-dir site \
+            --stage1-origin "$STAGE1_ORIGIN" \
+            --stage2-origin "$STAGE2_ORIGIN" \
+            --enforce-pages-limit \
+            --verify \
+            $EXTRA_ARGS
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

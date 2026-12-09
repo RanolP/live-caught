@@ -1,0 +1,114 @@
+# Experiment Log (v0.1.0 — 2026-12-08 ~ 2026-12-09)
+
+All neural training ran on a single **NVIDIA RTX 4070 Ti (12 GB, PyTorch CUDA `bf16`)**. All CPU latency benchmarks ran **single-threaded (`intra_op=1, inter_op=1`)** via ONNX Runtime on an **AMD Ryzen 9 7900X3D**. Evaluation sets are strictly song-disjoint (and streamer-disjoint for unseen-streamer suites).
+
+---
+
+## 1. Single-Threaded CPU Latency & Model Sizing (M1)
+Frontend (16 kHz STFT → 144-bin log-CQT, 2 bins/semitone, 25 fps): `1.40 ms` (6s full) / **`0.14 ms`** (1s incremental hop).
+Brute-force retrieval (300 songs = 72k × 128-d): **`0.42 ms`** (`9.2 MB` INT8 DB).
+
+| Model (`144` bins, 2 bins/st) | Window | Params | INT8 Size | 1-Thread CPU INT8 |
+|---|---:|---:|---:|---:|
+| `CQT-BCResNet-M` | 6.0s | 0.32M | 0.37 MB | 3.28 ms |
+| `CQT-MobileNet-M` | 6.0s | 0.55M | 0.58 MB | 3.86 ms |
+| **`CQT-ResNet-P`** | **6.0s** | **1.33M** | **1.31 MB** | **7.16 ms** |
+| **`CQT-ResNet-P` (v0.1.0 release)** | **8.0s** | **1.33M** | **1.31 MB** | **9.51 ms** |
+| `CQT-ResNet-P-L` | 6.0s | 2.93M | 2.84 MB | 14.18 ms |
+
+**Takeaway**: Plenty of single-thread CPU headroom to prioritize precision with a 1.33M-param 2D CQT-ResNet at 2 bins/semitone.
+
+---
+
+## 2. Backbone & Architectural Ablations (M2)
+
+### Synthetic Open-Set Stress Test (240 disjoint train songs → 60 catalog / 30 unknown / 30 talk, 6s `AS-Norm M=3`)
+| Model | `live_degraded_key` Top-1 / AUROC | `heavy_degraded` (3dB) Top-1 / AUROC | Verdict |
+|---|---:|---:|---|
+| `2DFTM-Chroma` (DSP floor) | 48.3% / 0.747 | 18.3% / 0.536 | Baseline floor |
+| `CQT-BCResNet-M` (0.32M) | 35.0% / 0.698 | 21.7% / 0.666 | **Dropped**: freq averaging in every block destroys harmonic intervals |
+| `CQT-MobileNet-M` (0.55M) | 86.7% / 0.857 | 61.7% / 0.813 | Good, behind ResNet-P |
+| `CQT-ResNet-V2` (Ordered3 + same-song offset negs) | 66.7% / 0.761 | 58.3% / 0.648 | **Dropped**: repeated choruses act as false negatives in InfoNCE |
+| **`CQT-ResNet-P` (1.33M, pure BN + `AttentiveStatsPool`)** | **93.3% / 0.905** | **83.3% / 0.858** | **Winner** |
+
+### Other Key Architectural Findings
+- **`CQT-ResNet-P-L` (2.93M)** overfitted on 135 real single-recording songs (`80.6%` vs `87.5%` for `1.33M` `CQT-ResNet-P`).
+- **`InstanceNorm2d` (IBN-a)** normalized talk clips to unit variance per channel and collapsed talk AUROC (`0.97 → 0.53`). Pure **BatchNorm** (`CQT-ResNet-P`) preserves strong talk rejection (`0.93–0.98` AUROC).
+- **Stage-2 Top-5 frame sequence verification** and **`score + α·(top1 - top2)` margin** both improved open-set precision.
+
+---
+
+## 3. Real-Audio Progression (M3 — Universal Training)
+
+Training pool (strictly disjoint from all eval songs & unseen streamers): `150` `Streamer A` `切り抜き` songs + `89` auto-aligned cross-VOD pairs + `66` `Original ↔ Live` pairs + `67` `TJ/KY Karaoke MR ↔ Live` pairs + `11` VOD talk slices, with GPU CQT augmentations (±6st pitch shift, ±6% tempo, 6-band EQ, real talk mixing, SpecAugment). All streamer identities and raw source URLs are anonymized in this repository.
+
+### Suite A: Untouched `Streamer A` 24-Song Eval (`72` cross-VOD queries, `45` unknown, `14` talk)
+| Stage | DB Mode | Context | Top-1 | AUROC (all/unk/talk) | TPR @ 1% FAR |
+|---|---|---:|---:|---|---:|
+| `2DFTM-Chroma` (DSP) | `Live` only | 6s (`M=3`) | 79.2% | 0.871 / 0.877 / 0.849 | 61.1% |
+| `CQT-ResNet-P` (real self-sup) | `Live` only | 6s (`M=3`) | 87.5% | 0.892 / 0.873 / 0.953 | 66.7% |
+| `CQT-ResNet-P` (cross-perf) | `Live` only | 6s (`M=3`) | 90.3% | 0.905 / 0.890 / 0.955 | 76.4% |
+| **`CQT-ResNet-P Univ-v2` (8s)** | **Multi-Arr (`Orig+TJ MR+Live`)** | **8s** | 90.3% | 0.963 / 0.957 / 0.976 | 84.7% |
+| **`CQT-ResNet-P Univ-v2` (8s)** | **Multi-Arr (`Orig+TJ MR+Live`)** | **24s** | **91.7%** (22/24) | **0.981** / 0.981 / **0.982** | **91.7%** |
+
+### Suite B: Unseen `Streamer B` (0% training data) → `199`-Song External UUIDv4 DB
+| Stage | DB Mode | Context | Top-1 | AUROC (all/unk/talk) | TPR @ 1% FAR |
+|---|---|---:|---:|---|---:|
+| `2DFTM-Chroma` (DSP) | `Streamer A` only | 6s (`M=3`) | 44.4% (16/36) | 0.494 / 0.525 / 0.419 | 22.2% |
+| `CQT-ResNet-P` (single-singer train) | `Streamer A` only | 6s (`M=3`) | 63.9% (23/36) | 0.782 / 0.730 / 0.906 | 47.2% |
+| `CQT-ResNet-P` (Univ `Orig↔Live`) | `Orig + Live` | 6s (`M=1`) | 80.6% (29/36) | 0.888 / 0.856 / 0.964 | 50.0% |
+| **`CQT-ResNet-P Univ-v2` (8s)** | **`Orig + TJ MR + Live`** | **8s** | 86.1% (31/36) | 0.851 / 0.850 / 0.852 | 63.9% |
+| **`CQT-ResNet-P Univ-v2` (8s)** | **`Orig + TJ MR + Live`** | **24s** | **91.7%** (11/12) | **0.941** / **0.951** / 0.917 | **83.3%** |
+
+### Suite C: Wild 3-Stream Benchmark (`216`-Song DB, **ONLY `Original + TJ MR`** for 17 target works)
+Streams: 4-person **Yamaha SYNCROOM** collab (`Collab Group C`, solo + rap duets), **`Streamer D`** (J-pop/K-pop/R&B), **`Streamer E`** (explicit **`-1key`** & **`A/S` retake**).
+
+| Model | Context | Top-1 | AUROC (all/unk/talk) | TPR @ 5% FAR | TPR @ 1% FAR |
+|---|---:|---:|---|---:|---:|
+| `CQT-ResNet-P Univ-v2` (6s) | 6s (`M=1`) | 66.7% (38/57) | 0.800 / 0.749 / 0.888 | 42.1% | 36.8% |
+| `CQT-ResNet-P Univ-v2` (8s) | 8s | 80.7% (46/57) | 0.808 / 0.761 / 0.889 | 45.6% | 36.8% |
+| `CQT-ResNet-P Univ-v2` (8s) | 16s | 89.5% (34/38) | 0.879 / 0.844 / 0.941 | 68.4% | 65.8% |
+| **`CQT-ResNet-P Univ-v2` (8s)** | **24s** | **94.7%** (18/19) | **0.947** / **0.955** / 0.934 | **78.9%** | **78.9%** |
+
+- Zero-shot passed: `-1key` performance (3/3), `A/S` retake (3/3), SYNCROOM multi-speaker rap duet (3/3), all 6 `Streamer D` J-pop/K-pop songs (100% @ 24s), and 7/8 `Collab Group C` SYNCROOM tracks.
+
+---
+
+## 4. Full 627-Song Scale Benchmark (`v0.2.0` Music DB)
+- **DB**: `live_caught_music_db_v0.2.0.lcvdb.npz` (`19.13 MB`, **`627` unique UUIDv4 songs**, `143,077` INT8 shingles @ 2s hop, multi-arrangement `Original + TJ/KY MR + Live`).
+- **Storage policy**: Stream-embed-and-delete — **zero raw audio blobs retained**; only INT8 vector indices + `778` `"how to get"` source URLs in `catalog/sources.jsonl`.
+- **Search latency** (`143,077 × 128`): **`2.35 ms`** median.
+
+| Eval Suite vs. **Full `627`-Song DB** | Context | Top-1 | AUROC (all/unk/talk) | TPR @ 1% FAR |
+|---|---:|---:|---|---:|
+| **Streamer A (24 songs)** | `16s` | 89.6% (43/48) | 0.946 / 0.946 / 0.945 | **93.8%** |
+| **Streamer A (24 songs)** | `24s` | **91.7%** (22/24) | **0.979** / **0.988** / 0.970 | **95.8%** |
+| **Wild Collab C + D + E** (Original + Karaoke MR only for targets) | `16s` | 71.1% (27/38) | 0.849 / 0.865 / 0.822 | 57.9% |
+| **Wild Collab C + D + E** (Original + Karaoke MR only for targets) | `24s` | **78.9%** (15/19) | **0.880** / **0.910** / 0.829 | **68.4%** |
+
+---
+
+## 5. Stage-2 FFT Multi-Signal Reranker (`Bass Chroma + DLNCO + Onset Flux`, `v0.3.0`)
+- **Discovery**: Stage-1 (`RawCos ∪ CSLS`) already achieves **`100.0%` Top-5 Recall** on the 627-song DB.
+- **Stage-2**: Runs FFT-accelerated 2D `(offset × 12-semitone)` Z-score fused cross-correlation of **Bass Chroma (`C2–C4`, vocal-free)** + **DLNCO (note attacks)** + **4-band Onset Flux** on Top-8 candidates only (`~16–20 ms` CPU across all arrangements, stored as compact INT8 tracks inside `ExternalVectorDB`).
+
+| Eval Suite vs. **Uniform `627`-Song `v0.3.0` DB** (`1,249` Stage-2 tracks) | Context | Top-1 (`S1 → S1+S2`) | AUROC (`S1 → S1+S2`) | TPR @ 1% FAR (`S1 → S1+S2`) |
+|---|---:|---:|---:|---:|
+| **Streamer A (24 songs)** | `8s` | 88.9% → **91.7%** | 0.920 → **0.951** | 77.8% → **88.9%** |
+| **Streamer A (24 songs)** | `16s` | 89.6% → **91.7%** | 0.949 → **0.961** | 83.3% → **91.7%** |
+| **Wild Collab C + D + E** *(Original + Karaoke MR only for targets)* | `8s` | 61.4% → **80.7%** | 0.696 → **0.886** | 26.3% → **50.9%** |
+| **Wild Collab C + D + E** *(Original + Karaoke MR only for targets)* | `16s` | 73.7% → **86.8%** | 0.859 → **0.963** | 52.6% → **81.6%** |
+| **Wild Collab C + D + E** *(Original + Karaoke MR only for targets)* | `24s` | 78.9% → **89.5%** | 0.876 → **1.000** | 68.4% → **100.0%** |
+
+- **End-to-end 32-minute raw live stream test (`Streamer E`)**: `0` false positives across talk + unknown songs; caught every catalog song within `0–5s` of human timestamps, including exact `-1key` shift and retakes.
+
+### M6 — Stage-3 Bidirectional Slope-1 Stream Tracker & Boundary Timing Benchmark (`v0.4.0`)
+- **Motivation**: In continuous 60-minute singing streams, quiet acoustic/piano intros and loud choruses/bridges can briefly drop the active song out of Stage-1 Top-6, causing late starts, early cutoffs, or song splits; meanwhile 16s sliding windows overlap intros by `4–12s` and pull raw `start_s` too early.
+- **Implementation (`src/live_caught/tracking.py`, `benchmarks/bench_stream_timing.py`)**:
+  1. **Online Forward Stage-3 Tracking (`Stage3StreamTracker`)**: 2-window lock confirmation (prevents 1-window talk FPs), strict `±8s` slope-1 verification of the locked song, and internal 16s quiet-interlude bridging (never emits trailing miss windows).
+  2. **Peak-Anchored Multi-Arrangement Backward Intro Tracking**: anchors on the highest-`peak_z` window so all arrangements (`Original` + `Karaoke MR`) get exact offsets, then walks backward along `offset_s - Δt` using Global-Argmax Slope-1 Geometric Lock (`|off - pred_off| <= 2.5s`, exact key, `peak_z >= 1.25`).
+  3. **Interior `t_zero` Boundary Snapping**: estimates `t_zero = median(start_s - offset_s)` from high-confidence interior windows (`offset_s >= 8s`, `peak_z >= 2.2`) to eliminate sliding-window early-start bias and trim trailing overshoot.
+- **60-Minute Continuous Singing Stream Benchmark (`11` songs + `8.5m` MC talk break, `627`-song DB)**:
+  - **Song Recall**: `11 / 11` (`100.0%`) | **Precision**: `100.0%` | **Splits**: `0` | **FP/hr**: `0.00`
+  - **Start-time MAE**: `5.51s` | **Median AE**: `4.00s` | **Signed Bias**: `+2.75s` (vs. human comment timestamps)
+  - **Within Tolerance**: `±3s = 27.3%`, `±5s = 54.5%`, `±10s = 81.8%`

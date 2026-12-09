@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+*.onnx
+*.pt
+*.pth
+*.npz
+*.wav
+*.flac
+*.mp3
+artifacts/
+data/
+site/
+.pytest_cache/
