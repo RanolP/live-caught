@@ -16,6 +16,21 @@ Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short
   - Fast lock at `8s` when confidence + margin is high; accumulates slope-1 diagonal votes across `2s`-hop shingles up to `16–24s` (zero extra model passes) to catch signature guitar riffs, top notes, and chorus hooks.
 - **External Pipeline Boundary**: Singing/speech VAD/AED gating (e.g., FireRedVAD AED) and browser/overlay UI live outside this model (consumed by `chan-necessity`, Apache-2.0).
 
+## Benchmark Summary (`v0.6.0`)
+
+[LiveSingRangeEval](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over the two `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
+
+| Row | `v0.5.0` | **`v0.6.0`** |
+|---|---:|---:|
+| Overall | 57.5% | **69.3%** |
+| Time labelled correctly | 87.4% | **95.2%** |
+| Database songs found | 93.8% | **100%** |
+| Songs outside the database flagged | 87.3% | **92.9%** |
+| No misidentification | 100% | 100% |
+| No false alarm | 73.5% | **100%** |
+| Boundary score | −31.0% | **−11.6%** |
+| Songs found in one piece | 84.1% | **93.7%** |
+
 ## Benchmark Summary (`v0.5.0`)
 
 Evaluated against the `549`-song DB (`1,050` `Original + Karaoke MR` arrangements):
@@ -31,7 +46,7 @@ See [`docs/v050-db-only-handoff.md`](./docs/v050-db-only-handoff.md) and [`docs/
 
 ## Demo
 
-Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from a newer model than `v0.5.0` that is not released yet. `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
+Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from `v0.6.0`. `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
 
 ## Repository Layout
 
@@ -76,9 +91,15 @@ uv run python scripts/export_http_db.py --from-release latest --output-dir site 
 ```
 
 ## Static HTTP & GitHub Pages Distribution (`lcvt1`)
-- `src/live_caught/httpdb.py` packs any `.lcvdb.npz` into a **64 KB-leaf Acoustic B+Tree** (`PQ16` residuals + sorted per-leaf `deflate-raw` + CSLS hubness) plus cold per-song **4-bit `sqrt`-companded `deflate-raw` Stage-2 + `SongWork` metadata blobs** inside `<= 16 MiB` pack files served over CORS-safelisted HTTP `Range` requests (`206 Partial Content`).
-- `.github/workflows/deploy-db-pages.yml` automatically exports the latest GitHub Release `.lcvdb.npz` and deploys it to GitHub Pages (enable **Settings → Pages → Source: GitHub Actions**).
-- With compression enabled by default, `v0.4.0`'s 627-song DB shrinks from `58.49 MB` (`.lcvdb.npz`) to **`14.30 MB`** (`1.4%` of GitHub Pages' 1 GB limit), fitting up to **~44,000 songs** directly on GitHub Pages. Beyond 1 GB, pass `--stage1-origin` / `--stage2-origin` (with `--omit-remote-packs`) to keep `manifest.json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.
+- `src/live_caught/httpdb.py` packs any `.lcvdb.npz` into a **64 KB-leaf Acoustic B+Tree** (`PQ16` residuals + sorted per-leaf `deflate-raw` + CSLS hubness) plus cold per-song **4-bit `sqrt`-companded `deflate-raw` Stage-2 + `SongWork` meta## Release Assets (`v0.6.0`)
+Download from GitHub Releases:
+- `cqt_resnet_p_db_only_8s_v0.6.0_int8.onnx` — `1.38 MB` INT8 ONNX encoder (same graph as `v0.5.0`; `scripts/export_onnx.py`)
+- `cqt_resnet_p_db_only_8s_v0.6.0.pt` — `5.36 MB` PyTorch FP32 weights
+- `singing_head_v0.6.0.pt` — `0.10 MB` singing / not-singing head on the encoder's pre-head features
+- `live_caught_music_db_v0.6.0.lcvdb.npz` — `70.37 MB` Music Vector DB (`912` songs, `1,376` `Original + Karaoke MR` sources)
+- `catalog_works_v0.6.0.jsonl` + `catalog_artists_v0.6.0.jsonl` — canonical UUIDv4 works (with source URLs) and artists
+
+json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.
 
 ## Release Assets (`v0.5.0`)
 Download from GitHub Releases:
