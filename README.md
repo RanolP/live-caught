@@ -95,7 +95,8 @@ uv run python scripts/export_http_db.py --from-release latest --output-dir site 
 ## Release Assets (`v0.6.0`)
 Download from GitHub Releases:
 - `cqt_resnet_p_db_only_8s_v0.6.0_int8.onnx` — `1.38 MB` INT8 ONNX encoder (same graph as `v0.5.0`; `scripts/export_onnx.py`)
-  - `scripts/export_onnx.py <weights.pt> <stem>` writes `<stem>_int8.onnx` (QInt8 weights, this asset) and `<stem>_uint8.onnx` (QUInt8 weights, cosine `0.99977` to PyTorch).
+- `cqt_resnet_p_db_only_8s_v0.6.0_uint8.onnx` — `1.38 MB` QUInt8 ONNX encoder (`9.19 ms` vs `39.4 ms` for INT8 on the same CPU thread)
+  - `scripts/export_onnx.py <weights.pt> <stem>` writes `<stem>_int8.onnx` (QInt8 weights) and `<stem>_uint8.onnx` (QUInt8 weights); cosine to PyTorch is `0.99978` and `0.99977`.
   - Input `cqt` `[1, 1, 144, 200]` comes from `live_caught.frontend.encoder_windows(pcm_16k)`, which turns 16 kHz mono PCM into z-scored 8 s log-CQT windows every 2 s. `frontend.py` needs only numpy.
 - `cqt_resnet_p_db_only_8s_v0.6.0.pt` — `5.36 MB` PyTorch FP32 weights
 - `singing_head_v0.6.0.pt` — `0.10 MB` singing / not-singing head on the encoder's pre-head features
