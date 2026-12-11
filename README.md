@@ -16,20 +16,20 @@ Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short
   - Fast lock at `8s` when confidence + margin is high; accumulates slope-1 diagonal votes across `2s`-hop shingles up to `16–24s` (zero extra model passes) to catch signature guitar riffs, top notes, and chorus hooks.
 - **External Pipeline Boundary**: Singing/speech VAD/AED gating (e.g., FireRedVAD AED) and browser/overlay UI live outside this model (consumed by `chan-necessity`, Apache-2.0).
 
-## Benchmark Summary (`v0.6.0`)
+## Benchmark Summary (`v0.7.0`)
 
 [LiveSingRangeEval](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over the two `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
 
-| Row | `v0.5.0` | **`v0.6.0`** |
-|---|---:|---:|
-| Overall | 57.5% | **69.3%** |
-| Time labelled correctly | 87.4% | **95.2%** |
-| Database songs found | 93.8% | **100%** |
-| Songs outside the database flagged | 87.3% | **92.9%** |
-| No misidentification | 100% | 100% |
-| No false alarm | 73.5% | **100%** |
-| Boundary score | −31.0% | **−11.6%** |
-| Songs found in one piece | 84.1% | **93.7%** |
+| Row | `v0.5.0` | `v0.6.0` | **`v0.7.0`** |
+|---|---:|---:|---:|
+| Overall | 57.5% | 69.3% | **82.4%** |
+| Time labelled correctly | 87.4% | 95.2% | **98.0%** |
+| Database songs found | 93.8% | 100% | 100% |
+| Songs outside the database flagged | 87.3% | 92.9% | 92.9% |
+| No misidentification | 100% | 100% | 100% |
+| No false alarm | 73.5% | 100% | 100% |
+| Boundary score | −31.0% | −11.6% | **36.6%** |
+| Songs found in one piece | 84.1% | 93.7% | **96.7%** |
 
 ## Benchmark Summary (`v0.5.0`)
 
@@ -46,7 +46,7 @@ See [`docs/experiments.md`](./docs/experiments.md) for the full ablation & progr
 
 ## Demo
 
-Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from `v0.6.0`. `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
+Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from `v0.7.0` (the `v0.6.0` weights and DB with offline boundary refinement). `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
 
 ## Repository Layout
 
