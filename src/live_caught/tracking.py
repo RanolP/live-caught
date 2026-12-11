@@ -46,6 +46,9 @@ class StreamTrackerConfig:
     confirm_lock_score: float = 1.05
     # Forward stay-locked thresholds
     stay_peak_z: float = 2.25
+    # A window continues the lock only if its offset advanced at playback speed (within this tolerance) in the
+    # locked key.  Without it the +-slope1_search_radius_s search re-finds one hub passage forever.
+    stay_offset_tol_s: float = 1.5
     override_peak_z: float = 3.3
     override_score: float = 1.25
     max_miss_streak: int = 4  # 4 x 4s = 16s bridge
@@ -221,7 +224,12 @@ class Stage3StreamTracker:
             other_strong = (bu != self.active_song["song_id"]) and (
                 pz >= cfg.override_peak_z and final_sc >= cfg.override_score
             )
-            if not other_strong and active_al is not None and active_al[2] >= cfg.stay_peak_z:
+            on_slope = (
+                active_al is not None
+                and active_al[4] == self.active_song["semitone"]
+                and abs(active_al[3] - active_pred_off) <= cfg.stay_offset_tol_s
+            )
+            if not other_strong and on_slope and active_al[2] >= cfg.stay_peak_z:
                 self.active_song["offset_s"] = active_al[3]
                 self.active_song["last_t"] = t_start
                 self.active_song["aid"] = active_al[6]
@@ -240,6 +248,7 @@ class Stage3StreamTracker:
                     "song_id": bu,
                     "aid": baid,
                     "offset_s": boff,
+                    "semitone": bkey,
                     "last_t": t_start,
                     "miss_streak": 0,
                 }
@@ -251,6 +260,7 @@ class Stage3StreamTracker:
                         "song_id": bu,
                         "aid": baid,
                         "offset_s": boff,
+                        "semitone": bkey,
                         "last_t": t_start,
                         "miss_streak": 0,
                     }
@@ -271,8 +281,8 @@ class Stage3StreamTracker:
             end_s=round(end_s, 1),
             song_id=sid_out,
             aid=int(baid),
-            title=work.canonical_title if work else sid_out[:8],
-            artist=work.artist if work else None,
+            title=self.catalog.title_of(sid_out),
+            artist=self.catalog.artist_of(sid_out),
             score=round(float(final_sc), 3),
             peak_z=round(float(pz), 2),
             s1=round(float(bs1), 3),
@@ -409,7 +419,11 @@ def finalize_stream_segments(
                                 coarse_offset_s=max(0.0, pred_off),
                                 search_radius_s=cfg.slope1_search_radius_s,
                             )
-                            if al_loc.peak_zscore >= cfg.stay_peak_z and al_loc.best_semitone == locked_key:
+                            if (
+                                al_loc.peak_zscore >= cfg.stay_peak_z
+                                and al_loc.best_semitone == locked_key
+                                and abs(al_loc.best_offset_s - pred_off) <= cfg.geo_offset_tol_s
+                            ):
                                 geo_hit = True
                                 al_use = al_loc
                         if geo_hit:
@@ -423,8 +437,8 @@ def finalize_stream_segments(
                         w_k = catalog.get(sid)
                         pt_k = observations[k]
                         pt_k.song_id = sid
-                        pt_k.title = w_k.canonical_title if w_k else sid[:8]
-                        pt_k.artist = w_k.artist if w_k else None
+                        pt_k.title = catalog.title_of(sid)
+                        pt_k.artist = catalog.artist_of(sid)
                         pt_k.peak_z = round(float(best_hit.peak_zscore), 2)
                         pt_k.offset_s = round(float(best_hit.best_offset_s), 1)
                         pt_k.semitone = int(best_hit.best_semitone)
@@ -453,8 +467,8 @@ def finalize_stream_segments(
             p.detected = True
             p.detected_sid = sid
             p.song_id = sid
-            p.title = w.canonical_title if w else sid[:8]
-            p.artist = w.artist if w else None
+            p.title = catalog.title_of(sid)
+            p.artist = catalog.artist_of(sid)
 
         med_key = int(round(float(np.median([p.semitone for p in pts if p.song_id == sid]))))
         prev_seg_end = segments[-1].end_s if segments else 0.0
@@ -493,8 +507,8 @@ def finalize_stream_segments(
         segments.append(
             SongSegment(
                 song_id=sid,
-                title=w.canonical_title if w else sid[:8],
-                artist=w.artist if w else None,
+                title=catalog.title_of(sid),
+                artist=catalog.artist_of(sid),
                 start_s=round(seg_start, 1),
                 end_s=round(seg_end, 1),
                 duration_s=round(seg_end - seg_start, 1),

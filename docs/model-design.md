@@ -152,6 +152,7 @@ Before scaling training, we build a **strict, reproducible open-set benchmark** 
 ### 5.1 Split Rules
 - **Streamer-disjoint** (and song-disjoint for open-set unknown queries): No streamer or recording session overlaps between train/val/test.
 - **Reference catalog**: Mix of studio originals and karaoke/official MRs where available.
+- **Community setlists are evaluation-only** (decided 2026-12-09): setlists from SongStudio (`api.songstudio.live`) paired with uncut stream VODs serve only as evaluation ground truth, never as model training data, because training on stream audio would break the open-data-only rule and pull each streamer's copyright into the model. A streamer's SongStudio songbook (titles/artists) may be used to decide which songs enter the reference DB. SongStudio setlists carry song order only (no per-song timestamps, no VOD link), so timestamps must be marked separately before they can score segment boundaries.
 
 ### 5.2 Test Slices
 1. **Clean / Same-Key Live** (baseline live singing over MR)
