@@ -1,0 +1,9 @@
+# Versioning
+
+A release is tagged `vMAJOR.MINOR.PATCH`. That one number names the model weights, the Music Vector DB and the song catalog shipped together (see the release assets in `README.md`).
+
+- **MINOR**: new model weights. Retraining changes the embedding space, so the DB is re-embedded from scratch and a DB from another MINOR cannot be used with these weights.
+- **PATCH**: the same weights with DB or catalog rows changed, such as songs added (commit `2de898f` added 24 songs to the v0.5.0 DB this way). Any DB within one MINOR works with that MINOR's weights.
+- **MAJOR**: not decided yet; releases stay on `0.x`.
+
+PATCH is kept rather than versioning as `MAJOR.MINOR` because eval scores depend on the DB as well as the weights: "Database songs found" changes when songs are added. A score is reported against the full `MAJOR.MINOR.PATCH` it was measured on.
