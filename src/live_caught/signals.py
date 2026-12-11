@@ -54,6 +54,28 @@ def _fold_octaves_to_12(cqt_band: np.ndarray, bpo: int = 24) -> np.ndarray:
     return x
 
 
+# Stage-2 per-frame zero-mean: bass chroma and DLNCO are non-negative, so every frame pair correlates positively
+# and a constant chroma floor (noise, chatter, reverb) lifts the whole lag x key grid.  Subtracting each frame's
+# mean over its 12 bins before the L2 renorm keeps only the pitch-class shape.  Off by default: it moves the whole
+# peak_z / score scale, and StreamTrackerConfig's thresholds are set for the raw scale (zero-mean
+# thresholds and how they were mapped: docs/experiments.md section 7).
+STAGE2_ZERO_MEAN = False
+
+
+def zero_mean_rows(x: np.ndarray) -> np.ndarray:
+    """Per-frame zero-mean then L2-renorm over the last axis (T, 12) -> (T, 12) float32."""
+    x = np.asarray(x, dtype=np.float32)
+    xc = x - x.mean(axis=1, keepdims=True)
+    return (xc / (np.linalg.norm(xc, axis=1, keepdims=True) + 1e-6)).astype(np.float32)
+
+
+def stage2_view(t: "MultiSignalTrack") -> "MultiSignalTrack":
+    """The track as Stage-2 correlates it: bass chroma and DLNCO zero-meaned per frame when STAGE2_ZERO_MEAN."""
+    if not STAGE2_ZERO_MEAN:
+        return t
+    return MultiSignalTrack(zero_mean_rows(t.bass_chroma), t.cens_chroma, zero_mean_rows(t.dlnco), t.onset_flux, t.fps)
+
+
 def _l2_norm_rows(x: np.ndarray) -> np.ndarray:
     norms = np.linalg.norm(x, axis=1, keepdims=True) + 1e-6
     return (x / norms).astype(np.float32)
@@ -258,6 +280,7 @@ def align_multisignal_fft(
 
     r_end = hi + Tq
     w_bass, w_dlnco, w_onset = z_weights
+    qry, ref = stage2_view(qry), stage2_view(ref)
 
     bass_grid = _fft_xcorr_12(qry.bass_chroma, ref.bass_chroma[lo:r_end])
     dlnco_grid = _fft_xcorr_12(qry.dlnco, ref.dlnco[lo:r_end])

@@ -31,6 +31,7 @@ class CachedDB:
 
 
 def _pack(t: MultiSignalTrack) -> np.ndarray:
+    t = _sig.stage2_view(t)
     return np.concatenate([t.bass_chroma, t.dlnco, t.onset_flux], axis=1).astype(np.float32)
 
 

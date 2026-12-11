@@ -147,3 +147,46 @@ Streams: 4-person **Yamaha SYNCROOM** collab (`Collab Group C`, solo + rap duets
 | **Stage-1 + Stage-2** | `8s` | 51.7% | **75.0%** (+23.3) | 0.705 | **0.865** | 35.0% | **55.0%** |
 | **Stage-1 + Stage-2** | `16s` | 77.5% | **100.0%** (+22.5) | 0.801 | **0.973** | 35.0% | **77.5%** |
 | **Stage-1 + Stage-2** | `24s` | 75.0% | **95.0%** (+20.0) | 0.737 | **0.948** | 40.0% | **75.0%** |
+
+## 7. Stage-2 Per-Frame Zero-Mean Chroma (`v0.7.0`, opt-in `--zm-stage2`)
+
+Dev VODs only (`3TCowdo4WN4`, `8Xlc9NOKjMY`). The positive windows sit on hand-labelled DB songs, and the negative windows on hand-labelled Not Singing ranges. Both were scored by the repo aligner against the cycle3 DB.
+
+| Window | AUROC raw | AUROC zero-mean |
+|---|---|---|
+| 5 s | 0.668 | 0.948 |
+| 8 s | 0.713 | 0.963 |
+
+Zero-mean changes the whole `peak_z` / `score` scale, so the tracker thresholds were remapped. No sweep was run. The remap rule:
+
+1. Find the percentile each old threshold holds in the raw negative distribution. That distribution is unlocked-window observations over hand Not Singing ranges.
+2. Take the value at the same percentile in the zero-mean negative distribution.
+
+| `StreamTrackerConfig` field | Raw | Percentile | Zero-mean |
+|---|---|---|---|
+| `strong_lock_peak_z` | 3.4 | 99.86 | 3.67 |
+| `override_peak_z` | 3.3 | 99.80 | 3.64 |
+| `confirm_lock_peak_z` | 2.85 | 99.43 | 3.45 |
+| `stay_peak_z` | 2.25 | 85.85 | 2.85 |
+| `interior_min_peak_z` | 2.2 | 81.25 | 2.8 |
+| `hold_peak_z` | 1.8 | 21.27 | 2.37 |
+| `anchor_arr_min_peak_z` | 1.35 | 0.17 | 1.98 |
+| `geo_min_peak_z` | 1.25 | 0.03 | 1.9 |
+| `strong_lock_score`, `override_score` | 1.25 | 99.06 | 1.067 |
+| `confirm_lock_score` | 1.15 | 98.77 | 1.04 |
+| `hold_score` | 0.85 | 28.70 | 0.662 |
+
+`min_locked_hits` stays at 6. The "Raw" column holds the values the site build actually runs with. The site build's `--tracker` JSON sets `min_locked_hits`, `hold_peak_z`, `hold_score`, `strong_lock_score` and `confirm_lock_score`, and the other fields keep their library defaults. So for those five fields, the `StreamTrackerConfig` defaults differ from the table.
+
+Pass the zero-mean set as `--tracker` together with `--zm-stage2`:
+
+```json
+{"min_locked_hits":6,"strong_lock_peak_z":3.67,"override_peak_z":3.64,"confirm_lock_peak_z":3.45,"stay_peak_z":2.85,"interior_min_peak_z":2.8,"hold_peak_z":2.37,"anchor_arr_min_peak_z":1.98,"geo_min_peak_z":1.9,"strong_lock_score":1.067,"override_score":1.067,"confirm_lock_score":1.04,"hold_score":0.662}
+```
+
+Result:
+
+- Live: median detection latency drops from 22.2 / 18.0 s to 13.8 / 13.6 s.
+- Offline: `8Xlc9NOKjMY` gains one false segment, which takes `no_false` from 100 to 84.3, or 80.6 after refinement.
+
+The public site therefore stays on raw Stage 2. `STAGE2_ZERO_MEAN` defaults to False.

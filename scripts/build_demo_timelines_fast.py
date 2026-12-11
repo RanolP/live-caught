@@ -37,6 +37,7 @@ HOP_S = 2.0
 HOP_F = 50
 SHINGLE_F = 200
 CTX = {8: 1, 16: 5, 24: 9}
+FAST_C = 5  # --fast-lock: an extra 5 s context fed by 5 s embeddings, used for the live list only
 
 META = {
     "y6AVt4Q3aCg": ("[2026/10/08] 2.0 두간 마지막 노래방", 11759),
@@ -46,15 +47,16 @@ META = {
 }
 
 
-def encode_all(model, cqt: np.ndarray, chunk: int = 256, singing: bool = False, head: Path | None = None):
-    n = (cqt.shape[1] - SHINGLE_F) // HOP_F + 1
+def encode_all(model, cqt: np.ndarray, chunk: int = 256, singing: bool = False, head: Path | None = None,
+               win: int = SHINGLE_F):
+    n = (cqt.shape[1] - win) // HOP_F + 1
     embs, ps = [], []
     if singing:
         from live_caught.singing import DEFAULT_CKPT, encode_with_singing
     for a in range(0, n, chunk):
         b = min(n, a + chunk)
-        seg = cqt[:, a * HOP_F : (b - 1) * HOP_F + SHINGLE_F]
-        sh = np.stack([seg[:, k * HOP_F : k * HOP_F + SHINGLE_F] for k in range(b - a)])
+        seg = cqt[:, a * HOP_F : (b - 1) * HOP_F + win]
+        sh = np.stack([seg[:, k * HOP_F : k * HOP_F + win] for k in range(b - a)])
         if singing:
             z, p = encode_with_singing(model, sh, path=head or DEFAULT_CKPT)
             embs.append(z)
@@ -89,7 +91,21 @@ def main() -> None:
     ap.add_argument("--tracker", type=json.loads, default={}, help="JSON object of StreamTrackerConfig overrides")
     ap.add_argument("--viterbi", type=float, nargs=2, metavar=("BIAS", "PENALTY"), default=None,
                     help="also write `ranges`: the final timeline with the singing state smoothed by smooth_singing")
+    ap.add_argument("--fast-lock", action="store_true",
+                    help=f"add a {FAST_C} s context (5 s embeddings, Stage-1 M=1) that the live list tries first; "
+                         "the offline segments still come from the 8/16/24 s contexts")
+    ap.add_argument("--refine", action="store_true",
+                    help="refine `ranges` boundaries offline: full-song alignment change-point for DB songs, "
+                         "CQT music-continuity walk for Unknown Song (live_caught.refine)")
+    ap.add_argument("--zm-stage2", action="store_true",
+                    help="Stage-2 on per-frame zero-mean chroma (signals.STAGE2_ZERO_MEAN); needs --tracker thresholds "
+                         "for the zero-mean peak_z/score scale (docs/experiments.md section 7)")
     a = ap.parse_args()
+    if a.zm_stage2:
+        import live_caught.signals as _signals
+        _signals.STAGE2_ZERO_MEAN = True
+    if a.refine and not a.viterbi:
+        ap.error("--refine needs --viterbi")
     if a.model != RELEASE_MODEL and (a.db is None or (a.singing and a.head is None)):
         ap.error("--model needs the --db embedded with it, and its own --head with --singing")
     if a.viterbi and not a.singing:
@@ -150,13 +166,19 @@ def main() -> None:
 
     t = time.perf_counter()
     s1 = Stage1Cache(idx, ref_hub, emb)
+    s1_by_c = {c: s1 for c in CTX}
+    ctxs = dict(CTX)
+    if a.fast_lock:
+        emb5, _ = encode_all(model, cqt, win=FAST_C * int(FPS))
+        s1_by_c[FAST_C] = Stage1Cache(idx, ref_hub, emb5[:n_sh])
+        ctxs = {FAST_C: 1} | ctxs
     T["stage1_gpu"] = time.perf_counter() - t
 
     aligner = GpuAligner()
     tracking.align_multisignal_fft = aligner.align  # trackers resolve this name at call time
 
     cfg = replace(StreamTrackerConfig(), **({"max_miss_streak": 8} | a.tracker))
-    trackers = {c: Stage3StreamTracker(db, uuid_to_aids, cat, cfg) for c in CTX}
+    trackers = {c: Stage3StreamTracker(db, uuid_to_aids, cat, cfg) for c in ctxs}
     chosen, steps, live = [], [], []
     T["vote"] = T["extract"] = T["stage2_gpu"] = T["track"] = 0.0
     pc = time.perf_counter
@@ -166,9 +188,9 @@ def main() -> None:
         t_start = i * HOP_S
         f0 = i * HOP_F
         work = {}
-        for c, m in CTX.items():
+        for c, m in ctxs.items():
             ta = pc()
-            cands = s1.candidates(i, m, top_k=6)
+            cands = s1_by_c[c].candidates(i, m, top_k=6)
             tb = pc()
             q_sig = extract_multisignal(cqt[:, f0 : f0 + int(c * FPS)])
             tc = pc()
@@ -180,7 +202,7 @@ def main() -> None:
             T["extract"] += tc - tb
             T["stage2_gpu"] += td - tc
         te = pc()
-        for c in CTX:
+        for c in ctxs:
             q_sig, cands = work[c]
             obs = trackers[c].step(t_start, t_start + c, q_sig, cands)
             res[c] = (obs, cands, trackers[c].active_song is not None and obs.tracked)
@@ -194,8 +216,9 @@ def main() -> None:
         for u, _, _, s1v in cands:
             best[u] = max(best.get(u, -1e9), float(s1v))
         top = sorted(best.items(), key=lambda kv: kv[1], reverse=True)[:5]
-        act = trackers[c_use].active_song
-        live.append((round(t_start + c_use, 1), act["song_id"] if (locked and act is not None) else None))
+        c_live = next((c for c in ctxs if res[c][2]), c_use)  # ctxs is ordered shortest first
+        act = trackers[c_live].active_song
+        live.append((round(t_start + c_live, 1), act["song_id"] if (res[c_live][2] and act is not None) else None))
         steps.append((i * HOP_S, c_use, locked, [(u, round(v, 3)) for u, v in top]))
         if i % 300 == 0:
             el = pc() - t1
@@ -235,10 +258,15 @@ def main() -> None:
     if a.viterbi:
         sung = smooth_singing(p_sing, *a.viterbi)
         tl = out | {"steps": [{"t": st["t"], "p": float(q)} for st, q in zip(out["steps"], sung)]}
-        out["ranges"] = [
-            {"start_s": round(x.start, 1), "end_s": round(x.end, 1), "label": x.label}
-            for x in final_timeline(tl, dur or len(aud) / 16000)
-        ]
+        rs = final_timeline(tl, dur or len(aud) / 16000)
+        if a.refine:
+            from live_caught.refine import refine_timeline
+            t = pc()
+            rs, out["segments_refined"] = refine_timeline(
+                tl, dur or len(aud) / 16000, extract_multisignal(cqt), cqt, db, uuid_to_aids
+            )
+            T["refine"] = pc() - t
+        out["ranges"] = [{"start_s": round(x.start, 1), "end_s": round(x.end, 1), "label": x.label} for x in rs]
     import resource
     out["cost"] = {
         "cpu_s": round(time.process_time(), 1),  # whole process incl. model/DB load; GPU work excluded
