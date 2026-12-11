@@ -104,6 +104,18 @@ Download from GitHub Releases:
 - `live_caught_music_db_v0.6.0.lcvdb.npz` — `70.37 MB` Music Vector DB (`912` songs, `1,376` `Original + Karaoke MR` sources)
 - `catalog_works_v0.6.0.jsonl` + `catalog_artists_v0.6.0.jsonl` — canonical UUIDv4 works (with source URLs) and artists
 
+## Making a release
+
+From the repository root, use a CUDA-capable PyTorch environment with the recordings and baseline named in [`configs/site_timelines.json`](./configs/site_timelines.json).
+
+```bash
+uv run python scripts/release.py v0.8.0 --weights encoder.pt --head head.pt --db db.lcvdb.npz --works works.jsonl --artists artists.jsonl
+```
+
+The build writes the versioned assets to `artifacts/release/`, updates the site timelines and eval tables, and puts `SHA256SUMS` and `notes.md` in `data/release_build/v0.8.0/`. Add `--out data/release_build/test` to preview all outputs in that directory. For a pipeline-only release, `--reuse-assets-from v0.6.0` uses the existing assets under their original filenames. Pass `--merges merge_map.json` if the reviewed labels need a work ID remap.
+
+Commit the site and README updates before repeating the build with `--publish` on a clean `main`. That option pushes `main`, creates the GitHub release, and dispatches the Pages deploy from `main`.
+
 ## Release Assets (`v0.5.0`)
 Download from GitHub Releases:
 - `cqt_resnet_p_db_only_8s_v0.5.0_int8.onnx` — `1.31 MB` INT8 ONNX encoder (`9.51 ms` on 1 CPU thread)

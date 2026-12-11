@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from live_caught import range_eval as R  # noqa: E402
 
-VIDS = {"A1": "3TCowdo4WN4", "A2": "8Xlc9NOKjMY"}
+SITE_CONFIG = ROOT / "configs/site_timelines.json"
 TRUST = ("right", "db_found", "unk_marked", "no_misid", "no_false")
 BOUNDARIES = ("bscore", "one_piece")
 
@@ -66,22 +66,30 @@ def rows(hand, pred, dur):
     }
 
 
-def main():
+def score_site(timelines: Path, baseline: Path, recordings: dict[str, str]) -> dict[str, dict[str, float]]:
     per = {}
-    for name, vid in VIDS.items():
-        d = json.loads((ROOT / f"web/public/timelines/{vid}.json").read_text())
+    for name, vid in recordings.items():
+        d = json.loads((timelines / f"{vid}.json").read_text(encoding="utf-8"))
         dur = float(d["duration_s"])
         hand = ranges(d["hand"])
-        base = json.loads((ROOT / f"data/tuning_cache_db2_v050/{vid}/timeline.json").read_text())
+        base = json.loads((baseline / vid / "timeline.json").read_text(encoding="utf-8"))
         for model, pred in (("v0.5.0", R.final_timeline(base, dur)), ("trunk", ranges(d["ranges"]))):
             r = rows(hand, pred, dur)
             print(name, vid, model, {k: f"{v * 100:.1f}" for k, v in r.items()})
             per.setdefault(model, []).append(r)
     clamp = lambda v: max(-1.0, min(1.0, v))  # noqa: E731
+    means = {}
     for model, rs in per.items():
         mu = {k: float(np.mean([r[k] for r in rs])) for k in rs[0]}
         overall = np.mean([clamp(mu[k]) for k in TRUST]) / 2 + np.mean([clamp(mu[k]) for k in BOUNDARIES]) / 2
         print("MEAN", model, "overall", f"{overall * 100:.1f}", {k: f"{v * 100:.1f}" for k, v in mu.items()})
+        means[model] = {"overall": float(overall), **mu}
+    return means
+
+
+def main():
+    config = json.loads(SITE_CONFIG.read_text(encoding="utf-8"))
+    score_site(ROOT / "web/public/timelines", ROOT / config["baseline"], config["recordings"])
 
 
 if __name__ == "__main__":

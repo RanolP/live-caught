@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Collection, Iterable
 from pathlib import Path
 
 from live_caught import range_eval as R
@@ -23,21 +24,21 @@ def right_share(gt: list[R.Range], pred: list[R.Range], dur: float) -> float:
     return round(float(sum(cells[k, k] for k in R.CLASSES) / dur), 4)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("video_ids", nargs="+")
-    ap.add_argument("--timelines", type=Path, required=True, help="directory of <video_id>.json with `ranges`")
-    ap.add_argument("--baseline", type=Path, required=True, help="tuning cache whose <video_id>/timeline.json is compared")
-    ap.add_argument("--works", type=Path, required=True, help="works of the DB both timelines were made with")
-    ap.add_argument("--merges", type=Path, required=True, help="JSON {merged work id: kept work id} for that DB")
-    a = ap.parse_args()
-    in_db = {json.loads(x)["id"] for x in a.works.read_text(encoding="utf-8").splitlines() if x.strip()}
-    merges = json.loads(a.merges.read_text(encoding="utf-8"))
-    shown = json.loads((ROOT / "web/public/works.json").read_text(encoding="utf-8"))
+def work_ids(path: Path) -> set[str]:
+    return {json.loads(x)["id"] for x in path.read_text(encoding="utf-8").splitlines() if x.strip()}
+
+
+def export_timelines(
+    video_ids: Iterable[str], timelines: Path, baseline: Path, works: Path,
+    merges: dict[str, str], shown: Collection[str], out_dir: Path, *, model_label: str | None = None,
+) -> None:
+    in_db = work_ids(works)
     as_json = lambda rs: [{"start_s": round(r.start, 1), "end_s": round(r.end, 1), "label": r.label} for r in rs]
-    for vid in a.video_ids:
-        tl = json.loads((a.timelines / f"{vid}.json").read_text(encoding="utf-8"))
+    for vid in video_ids:
+        tl = json.loads((timelines / f"{vid}.json").read_text(encoding="utf-8"))
         out = {k: tl[k] for k in ("video_id", "title", "duration_s", "model", "hop_s", "ranges")}
+        if model_label is not None:
+            out["model"] = model_label
         out["steps"] = [{"c": s["c"], "k": s["k"]} for s in tl["steps"]]
         gt = R.load_gt(ROOT / "eval/live_sing_range" / f"{vid}.json")
         if not gt["ranges"] or not all(r.get("reviewed") for r in gt["ranges"]):
@@ -50,22 +51,35 @@ def main() -> None:
                  for r in gt["ranges"] if (i := r.get("setlist_index")) is not None and i in setlist}
         hand = R.fill_gaps(R.gt_ranges(gt, in_db), dur)
         ours = [R.Range(r["start_s"], r["end_s"], r["label"]) for r in tl["ranges"]]
-        base = json.loads((a.baseline / vid / "timeline.json").read_text(encoding="utf-8"))
+        base = json.loads((baseline / vid / "timeline.json").read_text(encoding="utf-8"))
         out["hand"] = as_json(hand)
         for r in out["hand"]:  # songs outside the DB are scored as Unknown Song, but the labeller knew them
             if r["label"] == R.UNKNOWN and r["start_s"] in named:
                 r["name"] = named[r["start_s"]]
         out["score"] = {"now": right_share(hand, ours, dur), "before": right_share(hand, R.final_timeline(base, dur), dur)}
         ids = {r["label"] for r in out["ranges"] + out["hand"]} | {k["s"] for s in out["steps"] for k in s["k"]}
-        lost = ids - shown.keys() - {R.UNKNOWN, R.NOT_SINGING}
+        lost = ids.difference(shown, (R.UNKNOWN, R.NOT_SINGING))
         if lost:
             raise SystemExit(f"{vid}: songs missing from web/public/works.json: {sorted(lost)}")
-        p = OUT / f"{vid}.json"
+        p = out_dir / f"{vid}.json"
         p.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(p.name, f"{p.stat().st_size / 1e6:.2f} MB", len(out["ranges"]), "ranges", out["score"])
     # The recording picker shows every recording's score before its timeline is loaded.
-    scores = {q.stem: json.loads(q.read_text(encoding="utf-8"))["score"]["now"] for q in sorted(OUT.glob("*.json")) if q.name != "index.json"}
-    (OUT / "index.json").write_text(json.dumps(scores) + "\n", encoding="utf-8")
+    scores = {q.stem: json.loads(q.read_text(encoding="utf-8"))["score"]["now"] for q in sorted(out_dir.glob("*.json")) if q.name != "index.json"}
+    (out_dir / "index.json").write_text(json.dumps(scores) + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("video_ids", nargs="+")
+    ap.add_argument("--timelines", type=Path, required=True, help="directory of <video_id>.json with `ranges`")
+    ap.add_argument("--baseline", type=Path, required=True, help="tuning cache whose <video_id>/timeline.json is compared")
+    ap.add_argument("--works", type=Path, required=True, help="works of the DB both timelines were made with")
+    ap.add_argument("--merges", type=Path, help="JSON {merged work id: kept work id} for that DB")
+    a = ap.parse_args()
+    merges = json.loads(a.merges.read_text(encoding="utf-8")) if a.merges else {}
+    shown = json.loads((ROOT / "web/public/works.json").read_text(encoding="utf-8"))
+    export_timelines(a.video_ids, a.timelines, a.baseline, a.works, merges, shown, OUT)
 
 
 if __name__ == "__main__":
