@@ -1,0 +1,48 @@
+# LiveSingRangeEval
+
+Evaluation of live-caught on full, uncut stream VODs: every time range of a VOD carries one ground-truth label, and the model's timeline is scored against those ranges.
+
+## Decided (2026-12-09)
+
+- **Name**: `LiveSingRangeEval`.
+- **Label per time range**: exactly one of `song_id` (a UUID in `catalog/works.jsonl`), `Unknown Song` (singing a song that is not in the DB), `Not Singing` (talk, silence, background music).
+- **Data use**: evaluation only, never model training (see `docs/model-design.md` §5.1). VOD audio stays local and is never hosted or committed.
+- **Ground-truth workflow**:
+  1. The streamer's SongStudio setlist (`api.songstudio.live/api/v1/artist-profiles/<slug>/performances/<id>`) is the draft of which songs were sung and in what order. It carries no per-song timestamps and no VOD link.
+  2. The model proposes start/end times for each setlist song, constrained to the SongStudio order (the model only places boundaries; it does not choose songs).
+  3. A human confirms or edits every range, and adds ranges SongStudio missed.
+  4. Both the model-proposed and the human-confirmed times are stored, so the boundary bias introduced by step 2 can be measured as the distribution of (confirmed − proposed).
+- **Splits**: streamer-disjoint `dev` / `test`. Thresholds (null, singing) are chosen on `dev` only; `test` is scored once with the chosen thresholds and never used to adjust them. All VODs of one streamer go to the same split.
+
+- **One streaming run**: the system runs once over the audio as it arrives. At time t it emits a live label using only audio up to t. Once part of the stream is in the past, it may revise that part's labels and boundaries with the audio that came after; the past of an online run is offline. The **final timeline** is the output after all revisions. Detection latency is scored on the live labels; boundary error is scored on the final timeline.
+- **Metrics** (three axes):
+  1. **Trustness**: no type I errors (a song is reported where the truth is `Unknown Song` / `Not Singing`) and no type II errors (a sung DB song is missed), plus **misidentification** (singing detected, but the wrong `song_id`). Reported as the 3×3 confusion matrix over `song_id` / `Unknown Song` / `Not Singing`, with wrong-`song_id` counted separately inside the `song_id` row.
+  2. **Range Robustness**: small start/end error of each continuous range of the final timeline (target subsecond, i.e. |error| < 1 s at each boundary), plus **fragmentation** (how many predicted pieces one true range splits into, and label flips inside a true range).
+  3. **Computation Efficiency**: CPU time and memory usage, plus **detection latency** (seconds from a true range's start to the first correct live prediction, target within 5 s).
+
+- **CPU time and memory**: reported as the mean and the median across VODs.
+- **No setlist-level metric**: setlist-level precision/recall is not reported.
+- **VOD mapping**: SongStudio performances have no VOD link. Candidates are generated automatically by date (performance `performedAt` and the VOD's stream start on the same day), and a human approves the pair while confirming the ground truth. Example candidate: performance 15428 (2026-10-08) ↔ `y6AVt4Q3aCg`.
+- **File format**: one JSON file per VOD at `eval/live_sing_range/<video_id>.json`, each range carrying `start`, `end`, `label`, `proposed_start`, `proposed_end`. No audio is stored.
+- **Confirm tool**: the Ground truth tab of the backstage admin (`docs/backstage-admin.md`), a range editor on local video ("구간 에디터 달아서 로컬 비디오에 태깅해줄게", 2026-12-11) with 0.1 s steps. `scripts/fetch_vod_video.sh` builds that video from a 480p picture and the same `.opus` file the evaluation reads, so both share one clock. A file becomes `confirmed` when every range, `Not Singing` included, is checked and the setlist pairing is approved.
+
+- **`test` streamers**: 두간 and 레드 are in `test`, so every VOD of theirs (including the demo VODs `y6AVt4Q3aCg` and `qeb-JSvRrsU`) is `test`. `dev` uses only other streamers.
+
+## Site score table (2026-12-12)
+
+The eval table on the site (`web/index.html`, section `#eval`) compares model versions (`v0.5.0`, `trunk`), not VODs ("A1 A2에 대해 측정하지 말고 모델 버전에 대해 측정할 것"). `scripts/score_site_eval.py` computes it from the demo `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; every row is the mean over the two. Cost is neither measured nor shown yet.
+
+- **Trust rows**
+  - Time labelled correctly: share of the VOD (0.1 s grid) whose class matches the hand label.
+  - Database songs found: share of hand DB-song ranges whose most-covering predicted label is that same `song_id`.
+  - Songs outside the database flagged: share of hand `Unknown Song` ranges whose most-covering predicted label is `Unknown Song`.
+  - No misidentification: 1 − (seconds a wrong `song_id` is named) / 10.
+  - No false alarm: 1 − 10 × (seconds a DB song is named over hand `Not Singing` / `Unknown Song`) / (seconds of hand DB songs). A predicted range that also overlaps the same song in the hand labels is skipped: running past that song's end is a boundary error, scored only by the boundary score. This replaced the earlier "−100% per 20 s" form, which penalised one overrun in both this row and the boundary score.
+- **Boundaries rows**
+  - Boundary score: mean over every start and end of max(−1, 1 − |error| / 2.5 s).
+  - Songs found in one piece: share of hand ranges covered by exactly one predicted piece.
+- **Overall**: half the mean of the Trust rows plus half the mean of the Boundaries rows, each row clamped to [−1, 1].
+
+## Draft (not yet decided)
+
+- **Subsecond vs. current resolution**: the current timelines step at `hop_s` = 2.0 s, so boundaries are quantized to 2 s; meeting the offline subsecond target needs a finer hop or a boundary-refinement pass. Ground-truth boundaries must be confirmed at finer than 1 s.

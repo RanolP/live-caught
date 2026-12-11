@@ -1,0 +1,400 @@
+{
+ "format": "live_sing_range/1",
+ "video_id": "3TCowdo4WN4",
+ "split": "dev",
+ "streamer": "키요라 Kiyora",
+ "duration_s": 5632.1,
+ "status": "draft",
+ "pairing": {
+  "approved": false,
+  "source": "songstudio",
+  "performance_id": 12263,
+  "performed_at": "2026-08-29T11:36:29.827Z",
+  "note": "date match 2026-08-29 vs VOD 2026-08-29"
+ },
+ "proposer": {
+  "model": "cqt_resnet_p_db_only_8s_v0.5.0",
+  "method": "setlist-constrained left-right Viterbi over singing p + final segments"
+ },
+ "setlist": [
+  {
+   "index": 0,
+   "title": "저 별",
+   "artist": "도리",
+   "label": "Unknown Song",
+   "match": "new"
+  },
+  {
+   "index": 1,
+   "title": "좋아해 거짓말 사랑해 널 거짓말",
+   "artist": "온시온",
+   "label": "Unknown Song",
+   "match": "new"
+  },
+  {
+   "index": 2,
+   "title": "Marry me",
+   "artist": "마크툽",
+   "label": "d840f831-aec9-4c5d-a10c-c82e8a94c8e5",
+   "match": "matched"
+  },
+  {
+   "index": 3,
+   "title": "느린 심장박동",
+   "artist": "래원",
+   "label": "Unknown Song",
+   "match": "new"
+  },
+  {
+   "index": 4,
+   "title": "가을 안부",
+   "artist": "먼데이 키즈",
+   "label": "Unknown Song",
+   "match": "new"
+  },
+  {
+   "index": 5,
+   "title": "10월의 날씨",
+   "artist": "10cm",
+   "label": "Unknown Song",
+   "match": "new"
+  },
+  {
+   "index": 6,
+   "title": "잔혹한 천사의 테제",
+   "artist": "타카하시 요코",
+   "label": "3d0653a0-5f74-4c61-b6d0-fa29e92899e5",
+   "match": "cycle2"
+  },
+  {
+   "index": 7,
+   "title": "알루미늄",
+   "artist": "브로큰 발렌타인",
+   "label": "424fab74-96cc-4b1f-a1e6-3c5f8d21119c",
+   "match": "matched"
+  },
+  {
+   "index": 8,
+   "title": "우리가 살아가는 방법",
+   "artist": "온시온",
+   "label": "Unknown Song",
+   "match": "new"
+  },
+  {
+   "index": 9,
+   "title": "아프리오리",
+   "artist": "Mrs.Green Apple",
+   "label": "529bb7fe-6985-4ef8-ae43-cd7fa1fcb01f",
+   "match": "confirmed",
+   "candidates": [
+    "529bb7fe-6985-4ef8-ae43-cd7fa1fcb01f"
+   ]
+  },
+  {
+   "index": 10,
+   "title": "그대라는 사치",
+   "artist": "한동근",
+   "label": "8825c400-7723-4502-bd02-a5f719b34d00",
+   "match": "matched"
+  },
+  {
+   "index": 11,
+   "title": "사랑이었다",
+   "artist": "태일",
+   "label": "cef95a4f-0e0c-46cd-bac0-ca29d20b3a1e",
+   "match": "confirmed",
+   "candidates": [
+    "cef95a4f-0e0c-46cd-bac0-ca29d20b3a1e"
+   ]
+  },
+  {
+   "index": 12,
+   "title": "언라벨",
+   "artist": "도쿄구울",
+   "label": "65f924a3-f2fd-4c4a-bf39-58d755ecec28",
+   "match": "cycle2"
+  },
+  {
+   "index": 13,
+   "title": "Summer (Feat. BE'O)",
+   "artist": "Paul Blanco",
+   "label": "Unknown Song",
+   "match": "new"
+  }
+ ],
+ "ranges": [
+  {
+   "start": 0,
+   "end": 530.3,
+   "label": "Not Singing",
+   "proposed_start": 0,
+   "proposed_end": 703,
+   "reviewed": true
+  },
+  {
+   "start": 530.3,
+   "end": 605.4,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 13,
+   "reviewed": true
+  },
+  {
+   "start": 605.4,
+   "end": 707.2,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 707.2,
+   "end": 919.7,
+   "label": "Unknown Song",
+   "proposed_start": 703,
+   "proposed_end": 923,
+   "setlist_index": 0,
+   "support": null,
+   "reviewed": true
+  },
+  {
+   "start": 919.7,
+   "end": 1157.8,
+   "label": "Not Singing",
+   "proposed_start": 923,
+   "proposed_end": 1153,
+   "reviewed": true
+  },
+  {
+   "start": 1157.8,
+   "end": 1346.2,
+   "label": "Unknown Song",
+   "proposed_start": 1153,
+   "proposed_end": 1351,
+   "setlist_index": 1,
+   "support": null,
+   "reviewed": true
+  },
+  {
+   "start": 1346.2,
+   "end": 1463.6,
+   "label": "Not Singing",
+   "proposed_start": 1351,
+   "proposed_end": 1737,
+   "reviewed": true
+  },
+  {
+   "start": 1463.6,
+   "end": 1537.1,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 3,
+   "reviewed": true
+  },
+  {
+   "start": 1537.1,
+   "end": 1737.5,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 1737.5,
+   "end": 1991.1,
+   "label": "d840f831-aec9-4c5d-a10c-c82e8a94c8e5",
+   "proposed_start": 1737,
+   "proposed_end": 1993,
+   "setlist_index": 2,
+   "support": 0.98,
+   "reviewed": true
+  },
+  {
+   "start": 1991.1,
+   "end": 2107,
+   "label": "Not Singing",
+   "proposed_start": 1993,
+   "proposed_end": 2081,
+   "reviewed": true
+  },
+  {
+   "start": 2107,
+   "end": 2390.6,
+   "label": "Unknown Song",
+   "proposed_start": 2081,
+   "proposed_end": 2233,
+   "support": null,
+   "setlist_index": 4,
+   "reviewed": true
+  },
+  {
+   "start": 2390.6,
+   "end": 2549.4,
+   "label": "Not Singing",
+   "proposed_start": 2233,
+   "proposed_end": 2541,
+   "reviewed": true
+  },
+  {
+   "start": 2549.4,
+   "end": 2797.4,
+   "label": "Unknown Song",
+   "proposed_start": 2541,
+   "proposed_end": 2797,
+   "setlist_index": 5,
+   "support": null,
+   "reviewed": true
+  },
+  {
+   "start": 2797.4,
+   "end": 2904.9,
+   "label": "Not Singing",
+   "proposed_start": 2797,
+   "proposed_end": 2907,
+   "reviewed": true
+  },
+  {
+   "start": 2904.9,
+   "end": 3151.9,
+   "label": "3d0653a0-5f74-4c61-b6d0-fa29e92899e5",
+   "proposed_start": 2907,
+   "proposed_end": 3157,
+   "setlist_index": 6,
+   "support": 0.83,
+   "reviewed": true
+  },
+  {
+   "start": 3151.9,
+   "end": 3274.3,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 3274.3,
+   "end": 3480.1,
+   "label": "529bb7fe-6985-4ef8-ae43-cd7fa1fcb01f",
+   "proposed_start": 3267,
+   "proposed_end": 3357,
+   "setlist_index": 9,
+   "reviewed": true
+  },
+  {
+   "start": 3480.1,
+   "end": 3568.9,
+   "label": "Not Singing",
+   "proposed_start": 3357,
+   "proposed_end": 3595,
+   "reviewed": true
+  },
+  {
+   "start": 3568.9,
+   "end": 3758.5,
+   "label": "Unknown Song",
+   "proposed_start": 3595,
+   "proposed_end": 3685,
+   "support": null,
+   "setlist_index": 8,
+   "reviewed": true
+  },
+  {
+   "start": 3758.5,
+   "end": 3839.5,
+   "label": "Not Singing",
+   "proposed_start": 3685,
+   "proposed_end": 3833,
+   "reviewed": true
+  },
+  {
+   "start": 3839.5,
+   "end": 4130.2,
+   "label": "8825c400-7723-4502-bd02-a5f719b34d00",
+   "proposed_start": 3833,
+   "proposed_end": 4131,
+   "setlist_index": 10,
+   "support": 0.97,
+   "reviewed": true
+  },
+  {
+   "start": 4130.2,
+   "end": 4278,
+   "label": "Not Singing",
+   "proposed_start": 4131,
+   "proposed_end": 4749,
+   "reviewed": true
+  },
+  {
+   "start": 4278,
+   "end": 4554,
+   "label": "424fab74-96cc-4b1f-a1e6-3c5f8d21119c",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 7,
+   "reviewed": true
+  },
+  {
+   "start": 4554,
+   "end": 4757.4,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 4757.4,
+   "end": 5024.4,
+   "label": "cef95a4f-0e0c-46cd-bac0-ca29d20b3a1e",
+   "proposed_start": 4749,
+   "proposed_end": 5025,
+   "setlist_index": 11,
+   "support": null,
+   "reviewed": true
+  },
+  {
+   "start": 5024.4,
+   "end": 5198.2,
+   "label": "Not Singing",
+   "proposed_start": 5025,
+   "proposed_end": 5193,
+   "reviewed": true
+  },
+  {
+   "start": 5198.2,
+   "end": 5442,
+   "label": "65f924a3-f2fd-4c4a-bf39-58d755ecec28",
+   "proposed_start": 5193,
+   "proposed_end": 5445,
+   "setlist_index": 12,
+   "support": 0.98,
+   "reviewed": true
+  },
+  {
+   "start": 5442,
+   "end": 5550.7,
+   "label": "Not Singing",
+   "proposed_start": 5445,
+   "proposed_end": 5632.1,
+   "reviewed": true
+  },
+  {
+   "start": 5550.7,
+   "end": 5585.7,
+   "label": "65f924a3-f2fd-4c4a-bf39-58d755ecec28",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 12,
+   "reviewed": true
+  },
+  {
+   "start": 5585.7,
+   "end": 5632.1,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  }
+ ]
+}

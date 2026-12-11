@@ -1,0 +1,378 @@
+{
+  "format": "live_sing_range/1",
+  "video_id": "at2LUvZR11g",
+  "split": "dev",
+  "streamer": "키요라 Kiyora",
+  "duration_s": 13132.3,
+  "status": "draft",
+  "pairing": {
+    "approved": false,
+    "source": "songstudio",
+    "performance_id": 14059,
+    "performed_at": "2026-09-21T12:16:50.561Z",
+    "note": "date match 2026-09-21 vs VOD 2026-09-21"
+  },
+  "proposer": {
+    "model": "cycle3/live",
+    "method": "tracker + two-state Viterbi on its singing head, setlist order not assumed"
+  },
+  "setlist": [
+    {
+      "index": 0,
+      "title": "리코타 치즈 샐러드",
+      "artist": "소란",
+      "label": "Unknown Song",
+      "match": "new"
+    },
+    {
+      "index": 1,
+      "title": "낮에 뜨는 달",
+      "artist": "안예은",
+      "label": "6c0044c1-b597-4eb1-8ba3-05ba3929f2d9",
+      "match": "matched"
+    },
+    {
+      "index": 2,
+      "title": "달 속엔 그대가 있나요",
+      "artist": "마크툽",
+      "label": "Unknown Song",
+      "match": "new"
+    },
+    {
+      "index": 3,
+      "title": "스파클",
+      "artist": "래드윔프스",
+      "label": "Unknown Song",
+      "match": "unsure",
+      "candidates": [
+        "7095cc11-5bb1-4eca-b370-9393863076a0"
+      ]
+    },
+    {
+      "index": 4,
+      "title": "전전전세",
+      "artist": "레드 윔프스",
+      "label": "Unknown Song",
+      "match": "unsure",
+      "candidates": [
+        "58720de6-db6a-41a9-93f5-7b33458cba2f"
+      ]
+    },
+    {
+      "index": 5,
+      "title": "꽃이 피고 지듯이",
+      "artist": "조승우",
+      "label": "Unknown Song",
+      "match": "new"
+    },
+    {
+      "index": 6,
+      "title": "화조도",
+      "artist": "심규선",
+      "label": "6fa31fd0-f826-40f8-9c4e-6af8c471ba19",
+      "match": "matched"
+    },
+    {
+      "index": 7,
+      "title": "나이트 댄서",
+      "artist": "이마세",
+      "label": "e95817f3-d838-4c50-8864-82213d5d5e8b",
+      "match": "cycle2"
+    },
+    {
+      "index": 8,
+      "title": "낙향",
+      "artist": "요루시카",
+      "label": "Unknown Song",
+      "match": "new"
+    },
+    {
+      "index": 9,
+      "title": "놈의 마음 속으로",
+      "artist": "데스노트",
+      "label": "Unknown Song",
+      "match": "new"
+    },
+    {
+      "index": 10,
+      "title": "놈의 마음 속으로",
+      "artist": "데스노트",
+      "label": "Unknown Song",
+      "match": "new"
+    },
+    {
+      "index": 11,
+      "title": "그 눈을 떠",
+      "artist": "웃는 남자",
+      "label": "Unknown Song",
+      "match": "new"
+    }
+  ],
+  "ranges": [
+    {
+      "start": 0.0,
+      "end": 371.0,
+      "label": "Not Singing",
+      "proposed_start": 0.0,
+      "proposed_end": 371.0
+    },
+    {
+      "start": 371.0,
+      "end": 419.0,
+      "label": "Unknown Song",
+      "proposed_start": 371.0,
+      "proposed_end": 419.0
+    },
+    {
+      "start": 419.0,
+      "end": 504.0,
+      "label": "Not Singing",
+      "proposed_start": 419.0,
+      "proposed_end": 504.0
+    },
+    {
+      "start": 504.0,
+      "end": 794.0,
+      "label": "8825c400-7723-4502-bd02-a5f719b34d00",
+      "proposed_start": 504.0,
+      "proposed_end": 794.0
+    },
+    {
+      "start": 794.0,
+      "end": 908.0,
+      "label": "Not Singing",
+      "proposed_start": 794.0,
+      "proposed_end": 908.0
+    },
+    {
+      "start": 908.0,
+      "end": 1148.0,
+      "label": "ddcfd980-b05f-43df-acb3-da98fef9d20a",
+      "proposed_start": 908.0,
+      "proposed_end": 1148.0
+    },
+    {
+      "start": 1148.0,
+      "end": 1229.0,
+      "label": "Not Singing",
+      "proposed_start": 1148.0,
+      "proposed_end": 1229.0
+    },
+    {
+      "start": 1229.0,
+      "end": 1457.0,
+      "label": "Unknown Song",
+      "proposed_start": 1229.0,
+      "proposed_end": 1457.0
+    },
+    {
+      "start": 1457.0,
+      "end": 1829.0,
+      "label": "Not Singing",
+      "proposed_start": 1457.0,
+      "proposed_end": 1829.0
+    },
+    {
+      "start": 1829.0,
+      "end": 2023.0,
+      "label": "Unknown Song",
+      "proposed_start": 1829.0,
+      "proposed_end": 2023.0
+    },
+    {
+      "start": 2023.0,
+      "end": 2214.2,
+      "label": "Not Singing",
+      "proposed_start": 2023.0,
+      "proposed_end": 2214.2
+    },
+    {
+      "start": 2214.2,
+      "end": 2438.0,
+      "label": "6c0044c1-b597-4eb1-8ba3-05ba3929f2d9",
+      "proposed_start": 2214.2,
+      "proposed_end": 2438.0,
+      "setlist_index": 1
+    },
+    {
+      "start": 2438.0,
+      "end": 2613.0,
+      "label": "Not Singing",
+      "proposed_start": 2438.0,
+      "proposed_end": 2613.0
+    },
+    {
+      "start": 2613.0,
+      "end": 2779.0,
+      "label": "Unknown Song",
+      "proposed_start": 2613.0,
+      "proposed_end": 2779.0
+    },
+    {
+      "start": 2779.0,
+      "end": 2905.8,
+      "label": "Not Singing",
+      "proposed_start": 2779.0,
+      "proposed_end": 2905.8
+    },
+    {
+      "start": 2905.8,
+      "end": 3068.0,
+      "label": "7095cc11-5bb1-4eca-b370-9393863076a0",
+      "proposed_start": 2905.8,
+      "proposed_end": 3068.0,
+      "setlist_index": 3
+    },
+    {
+      "start": 3068.0,
+      "end": 3182.0,
+      "label": "Not Singing",
+      "proposed_start": 3068.0,
+      "proposed_end": 3182.0
+    },
+    {
+      "start": 3182.0,
+      "end": 3260.0,
+      "label": "58720de6-db6a-41a9-93f5-7b33458cba2f",
+      "proposed_start": 3182.0,
+      "proposed_end": 3260.0,
+      "setlist_index": 4
+    },
+    {
+      "start": 3260.0,
+      "end": 3330.0,
+      "label": "435ce1e7-0f54-449f-a339-b14b3fbe8f2d",
+      "proposed_start": 3260.0,
+      "proposed_end": 3330.0
+    },
+    {
+      "start": 3330.0,
+      "end": 3459.0,
+      "label": "58720de6-db6a-41a9-93f5-7b33458cba2f",
+      "proposed_start": 3330.0,
+      "proposed_end": 3459.0,
+      "setlist_index": 4
+    },
+    {
+      "start": 3459.0,
+      "end": 3645.0,
+      "label": "Not Singing",
+      "proposed_start": 3459.0,
+      "proposed_end": 3645.0
+    },
+    {
+      "start": 3645.0,
+      "end": 3857.0,
+      "label": "Unknown Song",
+      "proposed_start": 3645.0,
+      "proposed_end": 3857.0
+    },
+    {
+      "start": 3857.0,
+      "end": 4064.2,
+      "label": "Not Singing",
+      "proposed_start": 3857.0,
+      "proposed_end": 4064.2
+    },
+    {
+      "start": 4064.2,
+      "end": 4416.0,
+      "label": "6fa31fd0-f826-40f8-9c4e-6af8c471ba19",
+      "proposed_start": 4064.2,
+      "proposed_end": 4416.0,
+      "setlist_index": 6
+    },
+    {
+      "start": 4416.0,
+      "end": 4613.2,
+      "label": "Not Singing",
+      "proposed_start": 4416.0,
+      "proposed_end": 4613.2
+    },
+    {
+      "start": 4613.2,
+      "end": 4824.0,
+      "label": "e95817f3-d838-4c50-8864-82213d5d5e8b",
+      "proposed_start": 4613.2,
+      "proposed_end": 4824.0,
+      "setlist_index": 7
+    },
+    {
+      "start": 4824.0,
+      "end": 5143.0,
+      "label": "Not Singing",
+      "proposed_start": 4824.0,
+      "proposed_end": 5143.0
+    },
+    {
+      "start": 5143.0,
+      "end": 5259.0,
+      "label": "Unknown Song",
+      "proposed_start": 5143.0,
+      "proposed_end": 5259.0
+    },
+    {
+      "start": 5259.0,
+      "end": 5539.0,
+      "label": "Not Singing",
+      "proposed_start": 5259.0,
+      "proposed_end": 5539.0
+    },
+    {
+      "start": 5539.0,
+      "end": 5697.0,
+      "label": "Unknown Song",
+      "proposed_start": 5539.0,
+      "proposed_end": 5697.0
+    },
+    {
+      "start": 5697.0,
+      "end": 5819.0,
+      "label": "Not Singing",
+      "proposed_start": 5697.0,
+      "proposed_end": 5819.0
+    },
+    {
+      "start": 5819.0,
+      "end": 5949.0,
+      "label": "Unknown Song",
+      "proposed_start": 5819.0,
+      "proposed_end": 5949.0
+    },
+    {
+      "start": 5949.0,
+      "end": 6197.0,
+      "label": "Not Singing",
+      "proposed_start": 5949.0,
+      "proposed_end": 6197.0
+    },
+    {
+      "start": 6197.0,
+      "end": 6267.0,
+      "label": "Unknown Song",
+      "proposed_start": 6197.0,
+      "proposed_end": 6267.0
+    },
+    {
+      "start": 6267.0,
+      "end": 6309.0,
+      "label": "Not Singing",
+      "proposed_start": 6267.0,
+      "proposed_end": 6309.0
+    },
+    {
+      "start": 6309.0,
+      "end": 6387.0,
+      "label": "Unknown Song",
+      "proposed_start": 6309.0,
+      "proposed_end": 6387.0
+    },
+    {
+      "start": 6387.0,
+      "end": 13132.3,
+      "label": "Not Singing",
+      "proposed_start": 6387.0,
+      "proposed_end": 13132.3
+    }
+  ]
+}

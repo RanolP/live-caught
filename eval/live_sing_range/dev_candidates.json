@@ -1,0 +1,390 @@
+{
+ "generated_at": "2026-12-09T15:26:55.464832Z",
+ "method": "SongStudio profile (RSC payload) -> Chzzk channel id -> Chzzk /service/v1/channels/<id>/data?fields=banners landingUrl youtube -> yt-dlp --flat-playlist (/streams then /videos) metadata; match dated titles to performedAt (KST, +-1 day). Sequential, >=1s/request.",
+ "streamers": [
+  {
+   "slug": "하시로_히유",
+   "user_id": 9753,
+   "display_name": "하시로_히유",
+   "youtube_channel": "https://www.youtube.com/@hashirohiyu_replay",
+   "youtube_link_source": "chzzk_banner",
+   "performance_count": 13,
+   "pairs": [
+    {
+     "performance_id": 20716,
+     "performed_at": "2026-12-02",
+     "setlist_len": 17,
+     "vod_id": "PuseSmpydgU",
+     "vod_date": "2026-12-02",
+     "vod_duration_s": 10936,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 20001,
+     "performed_at": "2026-11-25",
+     "setlist_len": 43,
+     "vod_id": "pNk264P50ME",
+     "vod_date": "2026-11-25",
+     "vod_duration_s": 11165,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 19691,
+     "performed_at": "2026-11-22",
+     "setlist_len": 50,
+     "vod_id": "BAW1PK3Y7ZI",
+     "vod_date": "2026-11-22",
+     "vod_duration_s": 11144,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload); duration < setlist_len*4min (songs likely partial)"
+    },
+    {
+     "performance_id": 19022,
+     "performed_at": "2026-11-15",
+     "setlist_len": 30,
+     "vod_id": "HHs7wAlnjQU",
+     "vod_date": "2026-11-15",
+     "vod_duration_s": 10971,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 18605,
+     "performed_at": "2026-11-11",
+     "setlist_len": 44,
+     "vod_id": "jWOakU34w4Q",
+     "vod_date": "2026-11-11",
+     "vod_duration_s": 10954,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 17886,
+     "performed_at": "2026-11-04",
+     "setlist_len": 50,
+     "vod_id": "D9ojN4eSeQo",
+     "vod_date": "2026-11-04",
+     "vod_duration_s": 10924,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload); duration < setlist_len*4min (songs likely partial)"
+    },
+    {
+     "performance_id": 17249,
+     "performed_at": "2026-10-28",
+     "setlist_len": 40,
+     "vod_id": "Yt7WiEQ9o-g",
+     "vod_date": "2026-10-28",
+     "vod_duration_s": 9141,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload); duration < setlist_len*4min (songs likely partial)"
+    },
+    {
+     "performance_id": 16619,
+     "performed_at": "2026-10-21",
+     "setlist_len": 41,
+     "vod_id": "KdibVjzQB8k",
+     "vod_date": "2026-10-21",
+     "vod_duration_s": 11042,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 15364,
+     "performed_at": "2026-10-07",
+     "setlist_len": 32,
+     "vod_id": "32pXptSnnus",
+     "vod_date": "2026-10-07",
+     "vod_duration_s": 10953,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 14760,
+     "performed_at": "2026-09-30",
+     "setlist_len": 38,
+     "vod_id": "kdjrtt31lFA",
+     "vod_date": "2026-09-30",
+     "vod_duration_s": 11330,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    },
+    {
+     "performance_id": 13676,
+     "performed_at": "2026-09-16",
+     "setlist_len": 44,
+     "vod_id": "CSDkBeSRDrs",
+     "vod_date": "2026-09-16",
+     "vod_duration_s": 11157,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title; upload_date lags (re-upload)"
+    }
+   ]
+  },
+  {
+   "slug": "키요라 Kiyora",
+   "user_id": 4429,
+   "display_name": "키요라 WIS",
+   "youtube_channel": "https://www.youtube.com/@%ED%82%A4%EC%9A%94%EB%9D%BCWIS",
+   "youtube_link_source": "chzzk_banner",
+   "performance_count": 22,
+   "pairs": [
+    {
+     "performance_id": 14059,
+     "performed_at": "2026-09-21",
+     "setlist_len": 12,
+     "vod_id": "at2LUvZR11g",
+     "vod_date": "2026-09-21",
+     "vod_duration_s": 13133,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "mixed stream: karaoke + game; vod_date from title, upload_date lags"
+    },
+    {
+     "performance_id": 13748,
+     "performed_at": "2026-09-17",
+     "setlist_len": 15,
+     "vod_id": "zkLKKbOmb0E",
+     "vod_date": "2026-09-17",
+     "vod_duration_s": 14691,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title, upload_date lags"
+    },
+    {
+     "performance_id": 12979,
+     "performed_at": "2026-09-07",
+     "setlist_len": 14,
+     "vod_id": "slUdTG3fR2s",
+     "vod_date": "2026-09-07",
+     "vod_duration_s": 7609,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title, upload_date lags"
+    },
+    {
+     "performance_id": 12751,
+     "performed_at": "2026-09-04",
+     "setlist_len": 17,
+     "vod_id": "8Xlc9NOKjMY",
+     "vod_date": "2026-09-04",
+     "vod_duration_s": 6551,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title, upload_date lags"
+    },
+    {
+     "performance_id": 12263,
+     "performed_at": "2026-08-29",
+     "setlist_len": 13,
+     "vod_id": "3TCowdo4WN4",
+     "vod_date": "2026-08-29",
+     "vod_duration_s": 5632,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "vod_date from title, upload_date lags"
+    }
+   ]
+  },
+  {
+   "slug": "샤오 메이",
+   "user_id": 1848,
+   "display_name": "샤오 메이",
+   "youtube_channel": "https://youtube.com/channel/UCcK3LWM7Kp51Cxz8CYw1lTQ",
+   "youtube_link_source": "chzzk_banner",
+   "performance_count": 60,
+   "pairs": [
+    {
+     "performance_id": 13392,
+     "performed_at": "2026-09-12",
+     "setlist_len": 22,
+     "vod_id": "QB13aHT6SKk",
+     "vod_date": "2026-09-12",
+     "vod_duration_s": 10930,
+     "embeddable": true,
+     "ambiguous": false,
+     "note": "title '9월 12일자 강시 노래!!'"
+    },
+    {
+     "performance_id": null,
+     "performed_at": null,
+     "setlist_len": null,
+     "vod_id": "docvAKepi4M",
+     "vod_date": "2026-09-24",
+     "vod_duration_s": 10677,
+     "embeddable": true,
+     "ambiguous": true,
+     "note": "undated title; vod_date = upload_date only; performance not matched (Feb-Apr 2026 candidates unconfirmed)"
+    },
+    {
+     "performance_id": null,
+     "performed_at": null,
+     "setlist_len": null,
+     "vod_id": "--KnJwMIzxQ",
+     "vod_date": "2026-04-03",
+     "vod_duration_s": 9151,
+     "embeddable": true,
+     "ambiguous": true,
+     "note": "undated title; vod_date = upload_date only; performance not matched (Feb-Apr 2026 candidates unconfirmed)"
+    },
+    {
+     "performance_id": null,
+     "performed_at": null,
+     "setlist_len": null,
+     "vod_id": "JsdnHJKSAY0",
+     "vod_date": "2026-04-03",
+     "vod_duration_s": 10973,
+     "embeddable": true,
+     "ambiguous": true,
+     "note": "undated title; vod_date = upload_date only; performance not matched (Feb-Apr 2026 candidates unconfirmed)"
+    },
+    {
+     "performance_id": null,
+     "performed_at": null,
+     "setlist_len": null,
+     "vod_id": "wGPP4k-NA9Q",
+     "vod_date": "2026-03-16",
+     "vod_duration_s": 8820,
+     "embeddable": true,
+     "ambiguous": true,
+     "note": "undated title; vod_date = upload_date only; performance not matched (Feb-Apr 2026 candidates unconfirmed)"
+    },
+    {
+     "performance_id": null,
+     "performed_at": null,
+     "setlist_len": null,
+     "vod_id": "pVTmYDOQLsc",
+     "vod_date": "2026-02-23",
+     "vod_duration_s": 15708,
+     "embeddable": true,
+     "ambiguous": true,
+     "note": "undated title; vod_date = upload_date only; performance not matched (Feb-Apr 2026 candidates unconfirmed)"
+    }
+   ]
+  }
+ ],
+ "rejected": [
+  {
+   "slug": "솔린_sollin",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "김뿔레",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "해용Haeyong",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "졍끼끼",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "플레디_PLEDDY",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "요아케노_나나시",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "솜하치",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "dorae",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "여린_히읗",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "유플리",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "꼬미찌잉",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "이잔운",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "모모네코_후유",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "햄쩌구",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "루차_ruchar",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "taki",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "묘로삐",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "my8h",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "테루미_다루",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "그먕인데용",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "hia_히아",
+   "reason": "no youtube vod"
+  },
+  {
+   "slug": "츠키요 후카",
+   "reason": "youtube replay channel has only game VODs (30000s+), no singing VOD"
+  },
+  {
+   "slug": "문멜팅",
+   "reason": "game VODs only"
+  },
+  {
+   "slug": "루앤ㅇ/이엘 EL/비빔나물/Re_kuronanero",
+   "reason": "game VODs only or no streams matching singing"
+  }
+ ],
+ "test_streamers": [
+  {
+   "slug": "두간",
+   "user_id": 1353,
+   "note": "test split"
+  },
+  {
+   "slug": "red레드",
+   "user_id": 5499,
+   "display_name": "RED레드",
+   "performance_count": 25,
+   "note": "test split"
+  }
+ ]
+}
