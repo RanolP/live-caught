@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>live-caught</title>
+<meta name="description" content="Song detection in live clips, by similarity rather than exact match">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+JP:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="/src/site.css">
+</head>
+<body>
+<nav id="nav" aria-label="Sections">
+  <div>
+    <a href="#top">live-caught</a>
+    <a href="#demo">Demo</a>
+    <a href="#eval">Eval</a>
+    <a class="out" href="https://github.com/RanolP/live-caught" aria-label="GitHub"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a>
+  </div>
+</nav>
+<main id="top">
+  <section class="how">
+    <div class="pin">
+      <header>
+        <h1>live-caught</h1>
+        <p class="lead">Song detection in live clips, by similarity rather than exact match</p>
+      </header>
+      <div>
+        <h2>How it works</h2>
+        <ol>
+          <li><button type="button">Embed the songs</button><p>Each song becomes one <span class="nb">128-d</span> embedding per 8&nbsp;s window.</p></li>
+          <li><button type="button">Make the database</button><p>All embeddings go into one database, where windows that sound alike sit close together.</p></li>
+          <li><button type="button">Embed the stream</button><p>The stream is cut into the same windows and embedded the same way.</p></li>
+          <li><button type="button">Find where a song begins</button><p>One window can match the wrong song. A song counts only when 4 windows in a row match it, in step with the stream.</p></li>
+          
+        </ol>
+      </div>
+      <figure>
+        <canvas role="img" aria-label="Windows of Marry Me and 48 other songs on a 2-d map. The stream's windows land among them, and where their closest Marry Me windows chain on in step with the stream, Marry Me is marked on the stream's timeline"></canvas>
+        <figcaption><span class="vec">Windows of <b>Marry Me</b>, one starting every 2 seconds.</span><span class="db">Each dot is one window, projected to 2-d with UMAP: <b>Marry Me</b>, and 48 of the other 911 songs in grey.</span><span class="emb">Every 2 s, the last 8 s of the <b style="--h:210">stream</b> becomes one point on the same map.</span><span class="jdg">Each <b>Marry Me</b> point is coloured by its position in the song, from pink at the start to orange at the end. A chain of links shows the song keeping pace with the stream.</span></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="demo">
+  <h2>Demo</h2>
+  <fieldset id="videos" class="videos">
+    <legend class="sr">Recording</legend>
+    <label><input type="radio" name="video" value="3TCowdo4WN4" checked><span><b>A1</b><span class="acc" data-video="3TCowdo4WN4"></span></span></label>
+    <label><input type="radio" name="video" value="8Xlc9NOKjMY"><span><b>A2</b><span class="acc" data-video="8Xlc9NOKjMY"></span></span></label>
+  </fieldset>
+  <div class="stage">
+    <div class="player"><div id="yt"></div></div>
+    <section id="now" class="now" aria-label="At this moment">
+      <p id="title" class="title"></p>
+      <p id="artist" class="artist"></p>
+      <p id="pos" class="pos"></p>
+      <h3 id="candh">Closest songs</h3>
+      <ol id="cands"></ol>
+    </section>
+  </div>
+  <div class="timeline">
+    <div class="tlhead">
+      <span class="zoom"><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zfit" type="button">Fit all</button><button id="zin" type="button" aria-label="Zoom in">+</button></span>
+    </div>
+    <div class="rows">
+      <div class="names" aria-hidden="true"><span class="m">Model</span><span class="h">By hand</span></div>
+      <div id="tl" class="tl"><div id="track" class="track" role="slider" tabindex="0" aria-label="Position in the recording" aria-valuemin="0"></div></div>
+    </div>
+  </div>
+  </section>
+  <section id="eval" class="eval">
+  <h2>LiveSingRangeEval <span class="wip">WIP</span></h2>
+  <p>Matching a fingerprint is not enough. We want the exact time a song is sung in a real live stream, and no eval measured that, so we made one.</p>
+  <p>The model runs as it would on a live stream. At every moment it decides whether someone is singing, whether the song is in the database, and exactly when it started.</p>
+  <p>The data comes from real streams labelled by people. Every stretch of a stream is marked as a database song, a song outside the database, or no singing, and the model's timeline is compared with these labels on a 0.1 s grid. It is scored on three criteria:</p>
+  <ul>
+    <li><b>Trust</b>: the model names no song that was not sung, misses no song that was, and never names the wrong one.</li>
+    <li><b>Boundaries</b>: each song is found in one piece, starting and ending where it really does.</li>
+    <li><b>Cost</b>: how soon a song is named after it starts, and how much CPU time and memory that takes.</li>
+  </ul>
+  <table>
+    <thead><tr><th scope="col"></th><th scope="col">v0.5.0</th><th scope="col">trunk</th></tr></thead>
+    <tbody class="total">
+      <tr><th scope="row">Overall<sup>1</sup></th><td>57.5%</td><td>69.3%</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="grp"><th scope="colgroup" colspan="3">Trust</th></tr>
+      <tr><th scope="row">Time labelled correctly</th><td>87.4%</td><td>95.2%</td></tr>
+      <tr><th scope="row">Database songs found</th><td>93.8%</td><td>100%</td></tr>
+      <tr><th scope="row">Songs outside the database flagged</th><td>87.3%</td><td>92.9%</td></tr>
+      <tr><th scope="row">No misidentification<sup>2</sup></th><td>100%</td><td>100%</td></tr>
+      <tr><th scope="row">No false alarm<sup>3</sup></th><td>73.5%</td><td>100%</td></tr>
+    </tbody>
+    <tbody>
+      <tr class="grp"><th scope="colgroup" colspan="3">Boundaries</th></tr>
+      <tr><th scope="row">Boundary score<sup>4</sup></th><td>−31.0%</td><td>−11.6%</td></tr>
+      <tr><th scope="row">Songs found in one piece</th><td>84.1%</td><td>93.7%</td></tr>
+    </tbody>
+  </table>
+  <p class="foot">Each score is averaged over the two demo recordings, A1 and A2.<br><sup>1</sup> Half the mean of the Trust rows plus half the mean of the Boundaries rows, after clamping each row to between −100% and 100%.<br><sup>2</sup> −100% for every 10 s in which a wrong song is named.<br><sup>3</sup> The time a database song is named where none was sung, as a share of the time database songs were sung, scores 100% at 0%, 0% at 10% and −100% at 20%. Running past the end of a song it found counts only toward the boundary score.<br><sup>4</sup> Each start and end scores 100% when exact, 0% when 2.5 s off, and less beyond that, down to −100%. The row is their mean.</p>
+  </section>
+</main>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

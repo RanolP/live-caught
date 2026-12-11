@@ -29,6 +29,10 @@ Evaluated against the `549`-song DB (`1,050` `Original + Karaoke MR` arrangement
 
 See [`docs/v050-db-only-handoff.md`](./docs/v050-db-only-handoff.md) and [`docs/experiments.md`](./docs/experiments.md) for the full ablation & progression log.
 
+## Demo
+
+Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from a newer model than `v0.5.0` that is not released yet. `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
+
 ## Repository Layout
 
 ```text

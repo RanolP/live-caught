@@ -1,0 +1,156 @@
+/* Neutrals are plain; every colour on the page belongs to a song. */
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--line:#d9d9d9;--well:#f3f3f3;--sl:37%;--ss:72%;--rest:#b5b5b5;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#131313;--fg:#ebebeb;--mut:#a0a0a0;--line:#353535;--well:#1e1e1e;--sl:74%;--ss:85%;--rest:#666;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 "IBM Plex Sans KR","IBM Plex Sans JP",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1360px;margin:0 auto;padding:0 24px 64px}
+p,h1,h2,h3,ol{margin:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+
+html{scroll-padding-top:76px}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+nav{position:sticky;top:12px;z-index:5;display:flex;justify-content:center;margin-top:12px;padding:0 16px;pointer-events:none}
+nav div{display:flex;gap:2px;max-width:100%;padding:4px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border:1px solid var(--line);border-radius:99px;pointer-events:auto}
+nav a{padding:6px 14px;border-radius:99px;color:var(--mut);text-decoration:none;white-space:nowrap}
+nav a:hover{color:var(--fg)}
+nav a:focus-visible{outline-offset:-2px}
+nav a[aria-current]{color:var(--fg);background:var(--well)}
+nav .out{display:flex;align-items:center;padding-inline:10px}
+
+h1{margin:28px 0 8px;font-size:clamp(2.25rem,5vw,4rem);line-height:1.1;letter-spacing:-.03em}
+.lead{font-size:clamp(1.125rem,2vw,1.5rem);line-height:1.35;text-wrap:balance}
+h2{font-size:1.375rem;line-height:1.3}
+main>section~section{margin-top:56px}
+
+/* how.ts adds .scrolls when the steps can be pinned; without it this is a plain section with the finished figure. */
+/* A fixed height, so that opening a step on a phone moves nothing below. */
+.scrolls{height:calc(var(--tall) + 450svh)}
+.pin{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:32px 56px}
+.pin header{grid-column:1/-1}
+.scrolls .pin{position:sticky;top:var(--at)}
+.how ol{margin-top:20px;padding:0;list-style:none;counter-reset:step}
+.how li{position:relative;padding:0 0 28px 44px;counter-increment:step}
+.how li::before{content:counter(step);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--well);color:var(--mut);font-weight:700;line-height:28px;text-align:center}
+/* The rail under each number fills as its step scrolls past. */
+.how li::after{content:"";position:absolute;left:13px;top:32px;bottom:4px;width:2px;background:linear-gradient(var(--fg),var(--fg)) 0 0/100% calc(var(--done,1)*100%) no-repeat var(--line)}
+.how button{padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;line-height:28px;text-align:left}
+.scrolls button{cursor:pointer}
+.scrolls li{color:var(--mut)}
+.scrolls li:hover,.how li[aria-current]{color:var(--fg)}
+.scrolls li[aria-current]::before{background:var(--fg);color:var(--bg)}
+.nb{white-space:nowrap}
+figure{margin:0}
+canvas{display:block;width:100%;height:clamp(260px,100svh - 310px,600px);background:var(--well)}
+figcaption{min-height:3em;margin-top:8px;font-size:.9375rem;color:var(--mut)}
+figcaption b{--h:0;color:hsl(var(--h) var(--ss) var(--sl))}
+.vec,.db,.emb,.scrolls .jdg{display:none}
+.scrolls:has(li:first-child[aria-current]) .vec,.scrolls:has(li:nth-child(2)[aria-current]) .db,.scrolls:has(li:nth-child(3)[aria-current]) .emb,.scrolls:has(li:nth-child(4)[aria-current]) .jdg{display:inline}
+
+.eval p{max-width:100ch;margin:0 0 12px}
+.eval td{white-space:nowrap}
+.eval ul{max-width:100ch;margin:0 0 12px;padding-left:20px}
+.eval li{margin:4px 0}
+.wip{vertical-align:.2em;padding:1px 6px;border-radius:6px;font-size:.8em;font-weight:600;letter-spacing:.04em;background:hsl(40 90% 85%);color:hsl(30 80% 25%)}
+@media (prefers-color-scheme:dark){.wip{background:hsl(40 60% 25%);color:hsl(40 90% 85%)}}
+.eval table{border-collapse:collapse;margin:16px 0;font-variant-numeric:tabular-nums}
+.eval th,.eval td{padding:6px 16px 6px 0;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent);text-align:right}
+.eval th[scope=row],.eval thead th:first-child{text-align:left;font-weight:400;color:var(--mut)}
+.eval .grp th{padding-top:20px;text-align:left;font-weight:700}
+.eval sup{line-height:0}
+.eval .total th,.eval .total td{padding-top:12px;padding-bottom:12px;border-bottom:2px solid var(--fg)}
+.eval .total th{font-weight:700}
+.eval td.top{font-weight:700}
+.eval .total td.pct{background:none;color:inherit}
+.eval td.pct{background:hsl(var(--h) calc(70% + 15% * var(--neg)) calc(86% - 46% * var(--neg)));color:hsl(var(--h) 70% 20%);padding-left:12px;padding-right:12px}
+.eval td.pct.dk{color:#fff}
+@media (prefers-color-scheme:dark){.eval td.pct{background:hsl(var(--h) calc(45% + 40% * var(--neg)) calc(24% + 8% * var(--neg)));color:hsl(var(--h) 70% 86%)}.eval td.pct.dk{color:#fff}}
+.eval .foot{font-size:.875em;color:var(--mut);max-width:calc(100ch / .875)}
+.videos{display:flex;flex-wrap:wrap;gap:4px 24px;margin:16px 0 12px;padding:0;border:0}
+.videos label{position:relative;cursor:pointer;color:var(--mut)}
+.videos input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.videos label>span{display:block;padding:6px 0;border-bottom:3px solid transparent}
+.videos b{color:var(--fg);margin-right:4px}
+.videos .acc{--h:0;margin-left:8px;padding:1px 6px;border-radius:6px;font-variant-numeric:tabular-nums;font-weight:600;background:hsl(var(--h) 70% 86%);color:hsl(var(--h) 70% 20%)}
+.videos .acc:empty{display:none}
+@media (prefers-color-scheme:dark){.videos .acc{background:hsl(var(--h) 45% 24%);color:hsl(var(--h) 70% 86%)}}
+.videos input:checked+span{color:var(--fg);border-color:currentColor}
+.videos label:hover span{color:var(--fg)}
+.videos input:focus-visible+span{outline:2px solid var(--fg);outline-offset:2px}
+
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px}
+.player{position:relative;aspect-ratio:16/9;background:#000}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.now{min-width:0;display:flex;flex-direction:column}
+/* The title fills from left to right as the song plays, as lyrics do on a karaoke screen. */
+.title{font-weight:700;font-size:clamp(2.25rem,4.4vw,4rem);line-height:1.12;letter-spacing:-.02em;color:var(--mut)}
+.title.song span{color:transparent;background:linear-gradient(90deg,hsl(var(--h) var(--ss) var(--sl)) var(--w),var(--rest) var(--w));-webkit-background-clip:text;background-clip:text;-webkit-box-decoration-break:slice;box-decoration-break:slice}
+.artist{font-size:1.125rem;margin-top:4px}
+.pos{color:var(--mut);margin-top:4px;font-variant-numeric:tabular-nums}
+.now h3{margin-top:auto;padding-top:20px;font-size:1rem}
+#cands{position:relative;list-style:none;padding:0;font-size:.9375rem;min-height:7.5em}
+#cands li.out{position:absolute;left:0;right:0;pointer-events:none}
+#cands li{display:flex;justify-content:space-between;gap:16px;color:var(--mut)}
+#cands span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#cands b{font-weight:400;color:var(--fg)}
+#cands span:last-child{font-variant-numeric:tabular-nums}
+
+.tlhead{display:flex;justify-content:end;align-items:end;gap:16px;margin:24px 0 8px}
+.zoom{display:flex;flex:none;gap:4px}
+.zoom button{font:inherit;min-width:36px;height:36px;padding:0 10px;color:inherit;background:var(--well);border:0;border-radius:4px;cursor:pointer}
+.zoom button:hover{background:var(--line)}
+.rows{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);background:var(--well)}
+.names{position:relative;width:68px;font-size:.8125rem;line-height:16px;color:var(--mut)}
+.names span{position:absolute;right:10px;white-space:nowrap}
+.names .m{top:50px}.names .h{top:66px}
+.tl{overflow-x:auto;overflow-y:hidden}
+.track{position:relative;height:112px;cursor:pointer}
+.track:focus-visible{outline-offset:-2px}
+.tick{position:absolute;top:0;height:22px;padding-left:4px;border-left:1px solid var(--line);font-size:.75rem;line-height:22px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{position:absolute;top:54px;height:7px;background:hsl(var(--h) var(--ss) var(--sl))}
+.bar.hand{top:70px}
+.wrong{position:absolute;top:64px;height:2px;background:hsl(0 90% 50%)}
+.bar.unk{background:repeating-linear-gradient(135deg,var(--mut) 0 2px,transparent 2px 5px)}
+.bar.on{box-shadow:0 0 0 2px var(--well),0 0 0 3px var(--fg);z-index:1}
+.lbl{position:absolute;font-size:.8125rem;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:hsl(var(--h) var(--ss) var(--sl))}
+.lbl.unk{color:var(--mut)}
+.ask{width:14px;height:14px;margin-right:4px;vertical-align:-2px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.lbl.up{top:30px}.lbl.down{top:81px}
+.lbl.on{font-weight:700}
+.head{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--fg);pointer-events:none;z-index:2}
+
+/* On small screens only the current step is open, so that everything fits. */
+.how li p,.eval p,.eval li,figcaption{text-wrap:balance}
+/* Wide screens read the prose at a longer line, so it gets a larger size. */
+@media (min-width:1101px) and (min-height:861px){
+  .how li,.eval p,.eval ul,.eval table{font-size:18px}
+  figcaption{font-size:17px}
+}
+@media (max-width:1100px),(max-height:860px){
+  .scrolls li:not([aria-current]) p{height:0;overflow:hidden}
+  .how li{padding-bottom:16px}
+}
+@media (max-width:800px){
+  main{padding:0 16px 48px}
+  nav{padding:0 8px}
+  nav a{padding-block:8px}
+  .pin{display:flex;flex-direction:column;gap:12px}
+  .pin>div,figure{display:contents}
+  h1{margin-top:12px}
+  .scrolls h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .how li p{line-height:1.4}
+  .how ol{order:1;margin:0}
+  figcaption{order:2;min-height:0;margin:0}
+  canvas{flex:none;height:clamp(130px,100svh - 510px,360px)}
+  .how li{padding-bottom:8px}
+  .how li::after{top:30px;bottom:2px}
+  .videos{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+  .stage{grid-template-columns:minmax(0,1fr);gap:16px}
+  .zoom button{min-width:44px;height:44px}
+}
+/* Short phones: the figure takes the caption's room. */
+@media (max-width:800px) and (max-height:740px){
+  .scrolls figcaption{display:none}
+  .scrolls canvas{height:clamp(140px,100svh - 480px,360px)}
+}

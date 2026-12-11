@@ -12,3 +12,6 @@ artifacts/
 data/
 site/
 .pytest_cache/
+web/node_modules/
+web/dist/
+web/public/works.json

@@ -40,6 +40,19 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v5
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build demo web app (generates works.json from catalog/works.jsonl)
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
       - name: Build partitioned HTTP DB site from release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -59,6 +72,9 @@ jobs:
             --enforce-pages-limit \
             --verify \
             $EXTRA_ARGS
+
+      - name: Merge demo web app into site (demo at /, DB probe at /db/)
+        run: cp -r web/dist/. site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

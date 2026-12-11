@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","strict":true,"resolveJsonModule":true,"noEmit":true,"lib":["ES2022","DOM","DOM.Iterable"],"types":["youtube","vite/client"],"skipLibCheck":true},"include":["src"]}
