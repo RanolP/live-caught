@@ -29,9 +29,8 @@ def _make_synthetic_db(
 
     for i in range(n_songs):
         work = cat.register_or_merge(
-            canonical_title=f"Test Song {i:03d}",
+            title={"original": f"Test Song {i:03d}", "en": [f"TS{i}"]},
             artist=f"Artist {i % 7}",
-            aliases=[f"TS{i}"],
         )
         # Cluster each song's shingles around a distinct base direction + smooth drift
         base = rng.standard_normal(embed_dim).astype(np.float32)
@@ -56,7 +55,7 @@ def _make_synthetic_db(
             onset_flux=onset,
             fps=5.0,
         )
-        db.add_song(work.song_id, embs, offs, stage2_track=s2)
+        db.add_song(work.id, embs, offs, stage2_track=s2)
         truth[i] = (embs, offs, s2)
     return db, cat, truth
 
@@ -185,7 +184,7 @@ class TestHttpVectorDB(unittest.TestCase):
                     hits = client.detect_window(q_embs, q_offs, q_sig, nprobe=3, top_k=6)
                     self.assertTrue(hits)
                     self.assertEqual(hits[0].song_idx, target)
-                    self.assertEqual(hits[0].work.canonical_title, f"Test Song {target:03d}")
+                    self.assertEqual(hits[0].work.display_title, f"Test Song {target:03d}")
                     self.assertAlmostEqual(hits[0].offset_s, 8.0, delta=0.4)
                     self.assertEqual(hits[0].semitone, shift)
                     self.assertGreater(hits[0].peak_zscore, 4.0)
@@ -241,8 +240,8 @@ class TestHttpVectorDB(unittest.TestCase):
                 with HttpVectorDB(srv_a.url + "db/") as client:
                     b0 = client.fetch_song(0)
                     b_last = client.fetch_song(11)
-                    self.assertEqual(b0.work.canonical_title, "Test Song 000")
-                    self.assertEqual(b_last.work.canonical_title, "Test Song 011")
+                    self.assertEqual(b0.work.display_title, "Test Song 000")
+                    self.assertEqual(b_last.work.display_title, "Test Song 011")
 
                 # Confirm Origin A served s2_pack_0000 and Origin B served the overflow pack
                 self.assertTrue(any("s2_pack_0000.bin" in p for p, _, c in srv_a.requests_seen if c == 206))

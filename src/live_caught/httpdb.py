@@ -658,7 +658,7 @@ def _serialize_s2_song(
     deflate_level: int = 6,
 ) -> bytes:
     """Serialize one cold `LCS2` per-song blob (metadata JSON + optional 4-bit Stage-2 + deflate-raw)."""
-    meta_bytes = json.dumps(work.to_dict(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    meta_bytes = json.dumps(work.to_dict(embed=True), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     pad = (-len(meta_bytes)) % 4
     flags = S2_FLAG_4BIT_SQRT if use_4bit else 0
 
@@ -984,7 +984,7 @@ def build_http_db(
     for song_idx, song_uuid in enumerate(db._song_ids):
         work = catalog.get(song_uuid)
         if work is None:
-            work = SongWork(song_id=song_uuid, canonical_title=song_uuid[:8])
+            work = SongWork(id=song_uuid)
         arrs_packed: list[tuple[int, np.ndarray]] = []
         for aid in song_arr_ids[song_idx]:
             packed = db._s2_tracks.get(aid)
@@ -1019,6 +1019,7 @@ def build_http_db(
     manifest = {
         "format": FORMAT_VERSION,
         "version": version_tag,
+        **({"model_id": db.model_id} if getattr(db, "model_id", None) else {}),
         "built_at_epoch": int(time.time()),
         "build_seconds": round(time.perf_counter() - t0, 2),
         "stats": {

@@ -57,8 +57,10 @@ class ExternalVectorDB:
     different keys/versions) under the same canonical UUIDv4 `song_id`.
     """
 
-    def __init__(self, embed_dim: int = 128) -> None:
+    def __init__(self, embed_dim: int = 128, model_id: str | None = None, dsp_version: str | None = None) -> None:
         self.embed_dim = embed_dim
+        self.model_id = model_id  # stamped by scripts/build_db.py; loading with another model id fails
+        self.dsp_version = dsp_version
         self._song_ids: list[str] = []  # unique UUIDv4s in table order
         self._sid_to_idx: dict[str, int] = {}
         self._next_arr_id: int = 0
@@ -131,18 +133,24 @@ class ExternalVectorDB:
             s2_buf=s2_buf,
             s2_lens=s2_lens,
             s2_aids=s2_aid_arr,
+            **({"model_id": np.array(self.model_id)} if self.model_id else {}),
+            **({"dsp_version": np.array(self.dsp_version)} if self.dsp_version else {}),
         )
         return p.stat().st_size
 
     @classmethod
-    def load(cls, path: str | Path) -> ExternalVectorDB:
+    def load(cls, path: str | Path, expect_model_id: str | None = None) -> ExternalVectorDB:
         data = np.load(path, allow_pickle=True)
+        stamped = str(data["model_id"]) if "model_id" in data else None
+        if expect_model_id is not None and stamped != expect_model_id:
+            raise ValueError(f"model id mismatch: DB {path} is stamped {stamped!r}, expected {expect_model_id!r}")
         song_ids = [str(s) for s in data["song_ids"].tolist()]
         q_embs = data["q_embs"]
         row_sids = data["row_sids"]
         row_aids = data["row_aids"] if "row_aids" in data else np.zeros_like(row_sids)
         row_offs = data["row_offs"]
-        db = cls(embed_dim=int(q_embs.shape[1]) if q_embs.ndim == 2 else 128)
+        db = cls(embed_dim=int(q_embs.shape[1]) if q_embs.ndim == 2 else 128, model_id=stamped,
+                 dsp_version=str(data["dsp_version"]) if "dsp_version" in data else None)
         db._song_ids = song_ids
         db._sid_to_idx = {s: i for i, s in enumerate(song_ids)}
         db._next_arr_id = int(row_aids.max()) + 1 if len(row_aids) > 0 else 0

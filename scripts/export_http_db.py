@@ -167,14 +167,14 @@ INDEX_HTML = r"""<!doctype html>
       for (const r of rules) {
         if (packId <= r.max_pack) {
           const base = r.base_url.endsWith('/') ? r.base_url : `${r.base_url}/`;
-          return new URL(relPath, new URL(base, new URL('./db/', window.location.href))).toString();
+          return new URL(relPath, new URL(base, new URL('./', window.location.href))).toString();
         }
       }
-      return new URL(`./db/${relPath}`, window.location.href).toString();
+      return new URL(`./${relPath}`, window.location.href).toString();
     }
 
     async function loadManifest() {
-      const res = await fetch('./db/manifest.json');
+      const res = await fetch('./manifest.json');
       if (!res.ok) throw new Error(`manifest.json HTTP ${res.status}`);
       manifest = await res.json();
       const s = manifest.stats;
@@ -214,7 +214,7 @@ INDEX_HTML = r"""<!doctype html>
         const t0 = performance.now();
 
         // 1. Fetch s1_meta.bin (pinned startup blob)
-        const metaRes = await fetch('./db/s1_meta.bin');
+        const metaRes = await fetch('./s1_meta.bin');
         const metaBuf = await metaRes.arrayBuffer();
         const mv = new DataView(metaBuf);
         const magic = dec.decode(new Uint8Array(metaBuf, 0, 4));
@@ -272,7 +272,7 @@ INDEX_HTML = r"""<!doctype html>
 
         // 3. Fetch 12-byte s2_dir slot via HTTP Range
         const dirOff = firstSongIdx * 12;
-        const dirRes = await fetch('./db/s2_dir.bin', { headers: { Range: `bytes=${dirOff}-${dirOff + 11}` } });
+        const dirRes = await fetch('./s2_dir.bin', { headers: { Range: `bytes=${dirOff}-${dirOff + 11}` } });
         const dirBuf = await dirRes.arrayBuffer();
         const dv = new DataView(dirBuf);
         const s2Pack = dv.getUint32(0, true);
@@ -295,7 +295,7 @@ INDEX_HTML = r"""<!doctype html>
           : new Uint8Array(s2Buf, 16);
         const work = JSON.parse(dec.decode(s2Body.subarray(0, metaLen)));
         lines.push(`[4] Range ${s2Rel} [${s2Off}..${s2Off + s2Len - 1}] -> HTTP ${s2Res.status} (${fmtBytes(s2Buf.byteLength)} -> ${fmtBytes(s2Body.byteLength)} raw)`);
-        lines.push(`    magic=${sMagic} flags=${sFlags} (${(sFlags & 1) ? '4bit-sqrt' : 'int8'}${(sFlags & 2) ? '+deflate-raw' : ''}) arrangements=${nArrs} song="${work.canonical_title}" artist="${work.artist || '-'}" uuid=${work.song_id}`);
+        lines.push(`    magic=${sMagic} flags=${sFlags} (${(sFlags & 1) ? '4bit-sqrt' : 'int8'}${(sFlags & 2) ? '+deflate-raw' : ''}) arrangements=${nArrs} song="${(work.title && ((work.title.ko || [])[0] || work.title.original)) || work.canonical_title}" artist="${(work.artist_names || []).join(', ') || work.artist || '-'}" uuid=${work.id || work.song_id}`);
 
         const ms = (performance.now() - t0).toFixed(1);
         const totalRx = metaBuf.byteLength + leafBuf.byteLength + dirBuf.byteLength + s2Buf.byteLength;
@@ -475,7 +475,8 @@ def main() -> None:
 
         # Write GitHub Pages static scaffolding
         (site_dir / ".nojekyll").write_text("", encoding="utf-8")
-        (site_dir / "index.html").write_text(INDEX_HTML, encoding="utf-8")
+        # The demo page owns the site root; this probe page lives beside the DB files.
+        (db_out / "index.html").write_text(INDEX_HTML, encoding="utf-8")
 
         site_bytes = sum(f.stat().st_size for f in site_dir.rglob("*") if f.is_file())
         st = manifest["stats"]
@@ -514,7 +515,7 @@ def main() -> None:
                 mem = reader.memory_bytes()
                 tstats = reader.transport_stats()
                 print(
-                    f"  Verified roundtrip: top1={top_bundle.work.canonical_title!r} "
+                    f"  Verified roundtrip: top1={top_bundle.work.display_title!r} "
                     f"(song_idx={cands[0].song_idx}, score={cands[0].raw_score:.3f}, "
                     f"arrs={len(top_bundle.arrangements)}) | "
                     f"resident_RAM={mem['total_resident_bytes']/1024:.1f} KB | "
