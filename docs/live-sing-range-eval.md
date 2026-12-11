@@ -30,7 +30,7 @@ Evaluation of live-caught on full, uncut stream VODs: every time range of a VOD 
 
 ## Site score table (2026-12-12)
 
-The eval table on the site (`web/index.html`, section `#eval`) compares model versions (`v0.5.0`, `trunk`), not VODs ("A1 A2에 대해 측정하지 말고 모델 버전에 대해 측정할 것"). `scripts/score_site_eval.py` computes it from the demo `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; every row is the mean over the two. Cost is neither measured nor shown yet.
+The eval table on the site (`web/index.html`, section `#eval`) compares model versions (`v0.5.0`, `v0.6.0`), not VODs ("A1 A2에 대해 측정하지 말고 모델 버전에 대해 측정할 것"). `scripts/score_site_eval.py` computes it from the demo `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; every row is the mean over the two. Cost is neither measured nor shown yet.
 
 - **Trust rows**
   - Time labelled correctly: share of the VOD (0.1 s grid) whose class matches the hand label.

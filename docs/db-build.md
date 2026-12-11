@@ -29,13 +29,13 @@ Instead, vectors are disposable outputs of a model, and only the catalog and the
 - The model id names the network weights plus everything that shapes its vectors (CQT frontend settings, window and hop).
 - Adding songs under one model embeds only the new sources.
 - A new model gets a new model id and re-embeds every source from the local opus cache on the GPU, with no download and no compatibility constraint on training.
-- The model, the `.lcvdb.npz`, the HTTP DB and the values tuned for that model (the Stage-1 weight in `src/live_caught/tracking.py:207`, the singing head in `src/live_caught/singing.py`) ship together. Loading a DB with a different model id fails.
+- The model, the `.lcvdb.npz`, the HTTP DB and the values tuned for that model (the Stage-1 weight in `src/live_caught/tracking.py:210`, the singing head in `src/live_caught/singing.py`) ship together. Loading a DB with a different model id fails.
 
 Stage-2 tracks (`src/live_caught/signals.py`) are model-free DSP, so they are keyed by (source video id, DSP version) and survive a model change.
 
 The cost is keeping the opus files locally across releases: about 2 MB per source at 64 kbps, about 2.5 GB for 1,300 sources and 25 GB at 10×. The opus files are a private local cache and are never published.
 
-The v0.5.0 and v0.6.0-dev `.lcvdb.npz` files predate this schema (rows carry integer arrangement ids, no source), so the first build embeds every source once from the CQT cache (`data/cqt_cache_sources/<sha1(url)[:20]>.npy`, already keyed by URL) without downloading again.
+The v0.5.0 and v0.6.0-dev `.lcvdb.npz` files predate this schema (rows carry integer arrangement ids, no source), so they cannot be extended under this schema; `build_db.py` embeds every source from the opus cache instead.
 
 ## Implementation (`scripts/build_db.py`, `src/live_caught/dbbuild.py`)
 

@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from live_caught.catalog import SongCatalog, SongWork, guess_lang  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+USER_ID = 1353
 CAT = ROOT / "catalog"
 API = "https://api.songstudio.live/api/v1"
 UA = "Mozilla/5.0 (X11; Linux x86_64) research-fetch"
@@ -154,13 +155,12 @@ def apply(out: Path, delta: Path | None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["fetch", "match", "apply"])
-    ap.add_argument("--user-id", type=int, default=1353)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--delta", type=Path, help="apply: write embed delta JSONL here")
     a = ap.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
     if a.stage == "fetch":
-        d = get(f"/songbook/{a.user_id}/songs?page=1&limit=500")
+        d = get(f"/songbook/{USER_ID}/songs?page=1&limit=500")
         (a.out / "songbook.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
         print("songs", len(d["songs"]), "of", d["total"])
     elif a.stage == "apply":

@@ -31,6 +31,7 @@ One Python package `src/live_caught/admin/` holds every operation; `scripts/admi
 | unrecovered | `GET /api/unrecovered` | `admin.py unrecovered` |
 | ground truth | `GET /api/gt`, `GET /api/gt/{video_id}`, `PUT /api/gt/{video_id}`, `GET /api/gt/{video_id}/media` (local video, byte ranges), `GET /api/gt/{video_id}/wave` (loudness, one byte per 20 ms) | `admin.py gt list/get/put` |
 | tuning | `GET /api/tuning/params`, `POST /api/tuning/runs`, `GET /api/tuning/runs`, `GET /api/tuning/runs/{id}` | `admin.py tuning params/run/runs/show` |
+| hints | `GET /api/hints?target=&status=open\|done\|all`, `POST /api/hints {target, text}`, `POST /api/hints/{id}/resolve {result}` | `admin.py hints list/add/resolve` |
 
 - Reviews: `GET /api/reviews?target=work:<id>` (per-node status tree), `POST /api/reviews {target, path, verdict: "trusted"|"untrusted", note}`, `GET /api/reviews/queue?status=untrusted|unreviewed` (what an agent works from); CLI `admin.py reviews get/set/queue`. `catalog/reviews.jsonl` is append-only, one row per leaf: `{target, path: [..], value_sha, verdict, note, at}`; the latest row per (target, path) wins, and it counts only while `value_sha` equals the hash of the current value (canonical JSON, sha256). Rejection is one row `{target, path: [], verdict: "rejected"|"restored", note, at}` with no `value_sha`, accepted only at `path: []`; the latest such row per target decides. `GET /api/reviews` returns `rejected: {note, at} | null` beside `tree`; `queue?status=rejected` lists rejected records still in the catalog, and they drop out of the other queues. An agent deletes a rejected record from the catalog ("지워야지", 2026-12-10).
 - Create and rename return HTTP 409 / CLI exit 3 with `{"duplicates": [...]}` when the duplicate check finds candidates, unless the request carries `"force": true`. The check is deterministic (normalized titles across all language keys, plus shared artists); judging the candidates is the agent's or the human's job.
@@ -39,9 +40,21 @@ One Python package `src/live_caught/admin/` holds every operation; `scripts/admi
 
 - Ground-truth edits save themselves after each change. `PUT` refuses empty, overlapping or unknown-song timelines. The editor shows no model output beyond the draft ranges, so the labels stay independent of the model being scored.
 
-Start it with `.venv/bin/python scripts/admin_server.py` and, in `web/`, `npx vite --port 5180`; the editor is at `http://localhost:5180/admin/#gt`.
+Start it with `.venv/bin/python scripts/admin_server.py` and, in `web/`, `npx vite --port 5180`; the public page is at `http://localhost:5180/` and the editor at `http://localhost:5180/admin/#gt`. The user wants pages opened in the default browser, not a preview pane. Hints (`catalog/hints.jsonl`) are append-only research notes per record, independent of review verdicts.
 
 An agent starts both as `systemd-run --user` units (`live-caught-api`, `live-caught-web`, `Restart=always`), because a server started inside an agent session is stopped with that session: on 2026-12-11 at 02:22 that cut playback while a recording was being labelled. `systemctl --user restart live-caught-api` restarts one; `systemctl --user stop live-caught-api live-caught-web` stops both. The units are transient, so start them again after a reboot.
+
+Run both from the repository root:
+
+```sh
+systemd-run --user --unit=live-caught-api -p Restart=always -p RestartSec=1 -p WorkingDirectory=$PWD -p StandardOutput=append:$PWD/artifacts/admin_server.log -p StandardError=append:$PWD/artifacts/admin_server.log $PWD/.venv/bin/python -u scripts/admin_server.py
+```
+
+```sh
+systemd-run --user --unit=live-caught-web -p Restart=always -p RestartSec=1 -p WorkingDirectory=$PWD/web -p StandardOutput=append:$PWD/artifacts/vite.log -p StandardError=append:$PWD/artifacts/vite.log $(mise which node) node_modules/vite/bin/vite.js --port 5180 --strictPort
+```
+
+`web/vite.config.ts` also builds `admin/index.html`, so the Pages build ships the admin page shell; without the local API it has no data.
 
 ## Draft (not yet decided)
 

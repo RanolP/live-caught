@@ -12,7 +12,7 @@
   ```
 
 - **Artists are normalized the same way.** An artist is identified by an `artist_id` UUID only; works reference artists by `artist_id`, never by a name string. Artist names live in the artist's metadata, keyed by language like `title` (e.g. `{ "original": "King Gnu", "ko": "킹누" }`).
-- **Rebuild, never remap** ("그냥 재구축을 하자"). A merge or a fixed source changes the metadata; the DB is then rebuilt from the metadata, reusing cached CQT features (`data/cqt_cache_sources/`) so only new audio is downloaded. DB vectors are never remapped in place.
+- **Rebuild, never remap** ("그냥 재구축을 하자"). A merge or a fixed source changes the metadata; the DB is then rebuilt from the metadata, reusing the local opus cache (`data/opus/`, `docs/db-build.md`) so only new audio is downloaded. DB vectors are never remapped in place.
 - **Metadata and the download URL index are one linked record** ("이 metadata랑 그 다운로드를 위한 url index? 그거랑 아예 연관을 시켜버리자고"). Every source URL used to build the DB is tied to exactly the work it belongs to in the metadata, so the DB is fully derived from the metadata. Metadata refining comes before the rebuild ("그 전에 metadata refining을 잘 해야 함").
 - **Work record shape** (the user's notation, verbatim). Metadata and download URLs live in one record; `catalog/sources.jsonl` stops being a separate index:
 

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """DB build pipeline (docs/db-build.md): prepare -> embed -> compile (+ verify, export).
 
-  scripts/build_db.py all --model artifacts/release/cqt_resnet_p_db_only_8s_v0.5.0.pt
-  scripts/build_db.py prepare [--jobs 3] [--seed-dir DIR] [--limit N]
-  scripts/build_db.py embed   --model X.pt [--limit N]
+  scripts/build_db.py all --model artifacts/release/cqt_resnet_p_db_only_8s_v0.6.0.pt
+  scripts/build_db.py prepare [--jobs 3]
+  scripts/build_db.py embed   --model X.pt
   scripts/build_db.py compile --model X.pt   -> artifacts/build/<model_id>/db.lcvdb.npz (+ site/ via export_http_db)
   scripts/build_db.py verify  --model X.pt   self-retrieval top-1 on the compiled DB
   scripts/build_db.py check-model --model Y.pt   loading the compiled DB with another model id must fail
-`--limit N` takes the first N catalog sources (deterministic) for smoke runs.
+`LIMIT = N` takes the first N catalog sources (deterministic) for smoke runs.
 """
 from __future__ import annotations
 
@@ -30,7 +30,12 @@ from live_caught import dbbuild as B  # noqa: E402
 
 WORKS = ROOT / "catalog" / "works.jsonl"
 DATA = B.DATA
-DEFAULT_MODEL = ROOT / "artifacts" / "release" / "cqt_resnet_p_db_only_8s_v0.5.0.pt"
+DEFAULT_MODEL = ROOT / "artifacts" / "release" / "cqt_resnet_p_db_only_8s_v0.6.0.pt"
+WORKERS = 12
+GPU_GB = 3.0
+SEED_DIR = None
+LIMIT = None
+VERIFY_N = 300
 YTDLP = ["uvx", "--from", "yt-dlp[default]", "yt-dlp", "--js-runtimes", "node"]
 RATE_MARKERS = ("429", "Too Many Requests", "not a bot",  # not "confirm you": it also matches the per-video "confirm your age"
  "rate-limit", "rate limit")
@@ -71,12 +76,12 @@ def download_one(key: str, url: str, timeout: int = 300) -> tuple[str, str | Non
 
 
 def cmd_prepare(a) -> dict:
-    src = sources(a.limit)
+    src = sources(LIMIT)
     seeded = 0
-    if a.seed_dir:
+    if SEED_DIR:
         for key in src:
             if key.startswith("yt:"):
-                s = Path(a.seed_dir) / f"{key[3:]}.opus"
+                s = Path(SEED_DIR) / f"{key[3:]}.opus"
                 d = B.opus_path(key, DATA)
                 if s.exists() and not d.exists():
                     d.parent.mkdir(parents=True, exist_ok=True)
@@ -124,7 +129,7 @@ def cmd_prepare(a) -> dict:
 
 # ---------------- embed ----------------
 def cmd_embed(a) -> dict:
-    src = sources(a.limit)
+    src = sources(LIMIT)
     mid, dsp = B.model_id(a.model), B.dsp_version()
     have_opus = [k for k in src if B.opus_path(k, DATA).exists()]
     miss_opus = len(src) - len(have_opus)
@@ -141,7 +146,7 @@ def cmd_embed(a) -> dict:
     from live_caught.frontend import LogFreqConfig, LogFreqFrontend
 
     fe = LogFreqFrontend(LogFreqConfig(bins_per_octave=B.BPO))
-    model = B.load_model(a.model, a.gpu_gb) if need_emb else None
+    model = B.load_model(a.model, GPU_GB) if need_emb else None
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     ctx = mp.get_context("forkserver")
@@ -150,7 +155,7 @@ def cmd_embed(a) -> dict:
     errors: dict[str, str] = {}
     n_done = 0
     it = iter(todo)
-    with ctx.Pool(a.workers, initializer=B._init_worker) as pool:
+    with ctx.Pool(WORKERS, initializer=B._init_worker) as pool:
         jobs = ((k, str(B.opus_path(k, DATA)), k in need_s2) for k in todo)
         for key, cqt, s2, err in pool.imap_unordered(B.worker_job, jobs, chunksize=1):
             n_done += 1
@@ -242,12 +247,12 @@ def cmd_verify(a) -> dict:
     Q = torch.from_numpy(dequantize_unit_int8(np.concatenate(db._q_embs))).cuda()
     S = np.concatenate(db._row_sids)
     fe = LogFreqFrontend(LogFreqConfig(bins_per_octave=B.BPO))
-    model = B.load_model(a.model, a.gpu_gb)
+    model = B.load_model(a.model, GPU_GB)
     src = sources(None)
     keys = [k for k in sorted(src) if B.opus_path(k, DATA).exists() and B.emb_path(mid, k, DATA).exists()]
-    if a.n:
+    if VERIFY_N:
         rng = np.random.default_rng(0)
-        keys = sorted(rng.choice(keys, min(a.n, len(keys)), replace=False).tolist())
+        keys = sorted(rng.choice(keys, min(VERIFY_N, len(keys)), replace=False).tolist())
     k2work = {}
     for line in WORKS.read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -282,7 +287,7 @@ def cmd_verify(a) -> dict:
 def cmd_check_model(a) -> dict:
     from live_caught.vectordb import ExternalVectorDB
 
-    mid_ok = B.model_id(DEFAULT_MODEL if a.db_model is None else a.db_model)
+    mid_ok = B.model_id(DEFAULT_MODEL)
     other = B.model_id(a.model)
     npz = build_dir(mid_ok) / "db.lcvdb.npz"
     ExternalVectorDB.load(npz, expect_model_id=mid_ok)
@@ -299,13 +304,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["prepare", "embed", "compile", "verify", "check-model", "all"])
     ap.add_argument("--model", type=Path, default=DEFAULT_MODEL)
-    ap.add_argument("--db-model", type=Path, default=None, help="check-model: model the compiled DB was built with")
     ap.add_argument("--jobs", type=int, default=3, help="concurrent downloads")
-    ap.add_argument("--workers", type=int, default=12, help="CPU decode+CQT worker processes")
-    ap.add_argument("--gpu-gb", type=float, default=3.0)
-    ap.add_argument("--seed-dir", type=Path, default=None, help="dir of <video_id>.opus to copy into data/opus instead of downloading")
-    ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--n", type=int, default=300, help="verify: sources to sample (0 = all)")
     a = ap.parse_args()
     if a.step in ("prepare", "all"):
         gate()

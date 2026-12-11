@@ -3,15 +3,14 @@ import argparse
 import sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
+CATALOG = ROOT / "catalog"
 sys.path.insert(0, str(ROOT / "src"))
 from live_caught.admin.validate import validate
 from live_caught.admin.catalog_ops import load
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dir", type=Path, default=ROOT / "catalog")
-    a = ap.parse_args()
-    works, artists = load(a.dir / "works.jsonl"), load(a.dir / "artists.jsonl")
+    argparse.ArgumentParser(description=__doc__).parse_args()
+    works, artists = load(CATALOG / "works.jsonl"), load(CATALOG / "artists.jsonl")
     errors, warns = validate(works, artists)
     nsrc = sum(len(w.get("sources") or {}) for w in works)
     url_owner = {u for w in works for u in (w.get("sources") or {}).values()}

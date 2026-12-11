@@ -8,14 +8,13 @@ import sys
 from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+PORT = 5181
 sys.path.insert(0, str(ROOT / 'src'))
 from live_caught.admin import AdminError, dispatch
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--root', type=Path, default=ROOT)
-    parser.add_argument('--port', type=int, default=5181)
     args = parser.parse_args()
 
     class Handler(BaseHTTPRequestHandler):
@@ -31,7 +30,7 @@ def main():
                 if not isinstance(data, dict):
                     raise AdminError(400, {'error': 'Request must be an object'})
                 query = {key: values[0] for key, values in parse_qs(url.query).items()}
-                result = dispatch(args.root, self.command, url.path, data, query.get('q', ''), query)
+                result = dispatch(ROOT, self.command, url.path, data, query.get('q', ''), query)
                 if isinstance(result, Path):
                     return self.send_media(result)
                 status = 200
@@ -86,7 +85,7 @@ def main():
 
         do_GET = do_POST = do_PATCH = do_PUT = handle_request
 
-    with ThreadingHTTPServer(('127.0.0.1', args.port), Handler) as server:
+    with ThreadingHTTPServer(('127.0.0.1', PORT), Handler) as server:
         try:
             server.serve_forever()
         except KeyboardInterrupt:

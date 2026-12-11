@@ -23,28 +23,28 @@ from live_caught import dbbuild
 from live_caught.frontend import LogFreqConfig, LogFreqFrontend
 
 ROOT = Path(__file__).resolve().parents[1]
+DB = ROOT / "artifacts/cycle3/build_db2/m-7c77c8d7fa9d5ed1/db.lcvdb.npz"
+SONG = "d840f831-aec9-4c5d-a10c-c82e8a94c8e5"
+OTHERS = 48  # how many other songs to show
+EVERY = 2  # keep every n-th window of the other songs
+VIDEO = "3TCowdo4WN4"  # the recording of example.json
+STREAM_S = 100  # seconds of the recording step 3 embeds
+MODEL = ROOT / "artifacts/cycle3/neg.pt"  # the model the database was built with
+WORKS = ROOT / "artifacts/cycle3/db2/works.jsonl"  # the catalog the database was built from
+TOP = 5
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--db", type=Path, default=ROOT / "artifacts/cycle3/build_db2/m-7c77c8d7fa9d5ed1/db.lcvdb.npz")
-    ap.add_argument("--song", default="d840f831-aec9-4c5d-a10c-c82e8a94c8e5")
-    ap.add_argument("--others", type=int, default=48, help="how many other songs to show")
-    ap.add_argument("--every", type=int, default=2, help="keep every n-th window of the other songs")
-    ap.add_argument("--video", default="3TCowdo4WN4", help="the recording of example.json")
-    ap.add_argument("--stream-s", type=int, default=100, help="seconds of the recording step 3 embeds")
-    ap.add_argument("--model", type=Path, default=ROOT / "artifacts/cycle3/neg.pt", help="the model the database was built with")
-    ap.add_argument("--works", type=Path, default=ROOT / "artifacts/cycle3/db2/works.jsonl", help="the catalog the database was built from")
-    ap.add_argument("--top", type=int, default=5)
-    a = ap.parse_args()
+    ap.parse_args()
     example = json.loads((ROOT / "web/src/example.json").read_text(encoding="utf-8"))
-    z = np.load(a.db, allow_pickle=True)
+    z = np.load(DB, allow_pickle=True)
     sids, offs = z["row_sids"], z["row_offs"]
-    me = list(z["song_ids"]).index(a.song)
-    others = np.random.default_rng(0).choice(np.setdiff1d(np.unique(sids), [me]), a.others, replace=False)
+    me = list(z["song_ids"]).index(SONG)
+    others = np.random.default_rng(0).choice(np.setdiff1d(np.unique(sids), [me]), OTHERS, replace=False)
     rows = np.nonzero(sids == me)[0].tolist()
     for k, s in enumerate(others):
-        rows += np.nonzero(sids == s)[0][k % a.every :: a.every].tolist()
+        rows += np.nonzero(sids == s)[0][k % EVERY :: EVERY].tolist()
     rows = np.array(rows)
     x = z["q_embs"][rows].astype(np.float32)
     x /= np.linalg.norm(x, axis=1, keepdims=True) + 1e-9
@@ -54,14 +54,14 @@ def main() -> None:
     xy = np.round((raw - lo) / span * 999).astype(int)
 
     begin = int(example["start"] * 16000)
-    pcm = np.load(ROOT / f"data/demo_vods/{a.video}.16k.f32.npy", mmap_mode="r")[begin : begin + a.stream_s * 16000]
+    pcm = np.load(ROOT / f"data/demo_vods/{VIDEO}.16k.f32.npy", mmap_mode="r")[begin : begin + STREAM_S * 16000]
     fe = LogFreqFrontend(LogFreqConfig(bins_per_octave=24))
-    emb, _ = dbbuild.encode_cqt(dbbuild.load_model(a.model), fe, fe.log_cqt(np.array(pcm), cmvn=False))
+    emb, _ = dbbuild.encode_cqt(dbbuild.load_model(MODEL), fe, fe.log_cqt(np.array(pcm), cmvn=False))
     emb = np.asarray(emb, np.float32)
     emb /= np.linalg.norm(emb, axis=1, keepdims=True) + 1e-9
     sxy = np.round((reducer.transform(emb) - lo) / span * 999).astype(int)
-    top = np.argsort(-(emb @ x.T), axis=1, kind="stable")[:, : a.top]
-    titles = {w["id"]: w["title"]["original"] for w in map(json.loads, a.works.read_text(encoding="utf-8").splitlines())}
+    top = np.argsort(-(emb @ x.T), axis=1, kind="stable")[:, : TOP]
+    titles = {w["id"]: w["title"]["original"] for w in map(json.loads, WORKS.read_text(encoding="utf-8").splitlines())}
     names = [titles[str(z["song_ids"][i])] for i in [me, *others]]
     song = np.zeros(len(rows), int)
     for k, s in enumerate(others, 1):
@@ -71,7 +71,7 @@ def main() -> None:
     out = {"songs": int(len(z["song_ids"])), "x": xy[:, 0].tolist(), "y": xy[:, 1].tolist(), "s": song.tolist(), "o": [round(float(v), 2) for v in offs[rows]], "mine": mine, "names": names,
            "stream": {"x": sxy[:, 0].tolist(), "y": sxy[:, 1].tolist(), "top": top.tolist()}}
     (ROOT / "web/src/dbmap.json").write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8")
-    print(len(rows), "points,", a.others + 1, "songs, of", out["songs"], ";", len(emb), "stream windows")
+    print(len(rows), "points,", OTHERS + 1, "songs, of", out["songs"], ";", len(emb), "stream windows")
 
 
 if __name__ == "__main__":

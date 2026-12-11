@@ -45,6 +45,8 @@ _spec = importlib.util.spec_from_file_location("bdtf", ROOT / "scripts" / "build
 bdtf = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bdtf)
 RELEASE_MODEL = ROOT / "artifacts/release/cqt_resnet_p_db_only_8s_v0.5.0.pt"
+AUDIO_DIR = ROOT / "data" / "demo_vods"
+CPU_FRONTEND = False
 
 
 # --------------------------------------------------------------------------- CPU workers: the real tracker, per VOD
@@ -116,7 +118,7 @@ class Timer(dict):
 
 
 def load_input(audio: Path, cpu_fe: LogFreqFrontend | None):
-    """PCM, decode mode and, with --cpu-frontend, the numpy log-CQT."""
+    """PCM, decode mode and, with CPU_FRONTEND, the numpy log-CQT."""
     aud, mode = load_pcm_16k(audio)
     return aud, mode, (cpu_fe.log_cqt(aud, cmvn=False) if cpu_fe else None)
 
@@ -246,13 +248,10 @@ def vod_tables(k: int, lo: int, n: int, host: dict, used: dict, names: np.ndarra
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--vids", nargs="*", help="default: every dev VOD in eval/live_sing_range")
-    ap.add_argument("--audio-dir", type=Path, default=ROOT / "data" / "demo_vods")
     ap.add_argument("--out", type=Path, default=TU.CACHE_DIR)
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--model", type=Path, default=RELEASE_MODEL, help="must be the model the DB was embedded with")
     ap.add_argument("--head", type=Path, default=None, help="singing head trained on --model's features; required with another model")
-    ap.add_argument("--cpu-frontend", action="store_true",
-                    help="numpy CQT and CPU CMVN: slower, closer to build_demo_timelines_fast.py (not bit-identical)")
     a = ap.parse_args()
     if a.model != RELEASE_MODEL and a.head is None:
         ap.error("--model needs its own --head: a singing head only fits the backbone it was trained on")
@@ -266,9 +265,9 @@ def main() -> None:
     if not todo:
         return
     t0 = time.perf_counter()
-    missing = [v for v in todo if not (a.audio_dir / f"{v}.opus").exists()]
+    missing = [v for v in todo if not (AUDIO_DIR / f"{v}.opus").exists()]
     for v in missing:
-        print(f"{v}: no audio at {a.audio_dir / f'{v}.opus'}, skipped", flush=True)
+        print(f"{v}: no audio at {AUDIO_DIR / f'{v}.opus'}, skipped", flush=True)
     todo = [v for v in todo if v not in missing]
     if not todo:
         return
@@ -311,9 +310,9 @@ def main() -> None:
         )
         del Eg, sub
         env = {"model": model, "model_name": a.model.stem, "head": a.head, "idx": idx, "ref_hub": ref_hub, "db": tdb, "cfg": cfg,
-               "uuid_to_aids": uuid_to_aids, "csr": csr, "cpu_frontend": a.cpu_frontend, "db_sha": db_sha, "setup_s": time.perf_counter() - t0,
+               "uuid_to_aids": uuid_to_aids, "csr": csr, "cpu_frontend": CPU_FRONTEND, "db_sha": db_sha, "setup_s": time.perf_counter() - t0,
                "works_sha": hashlib.sha256(TU.WORKS_PATH.read_bytes()).hexdigest()}
-        build_all(todo, a.audio_dir, a.out, env, pool)
+        build_all(todo, AUDIO_DIR, a.out, env, pool)
 
 
 if __name__ == "__main__":

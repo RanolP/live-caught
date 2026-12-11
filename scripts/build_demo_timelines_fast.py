@@ -70,6 +70,8 @@ def encode_all(model, cqt: np.ndarray, chunk: int = 256, singing: bool = False, 
 
 
 RELEASE_MODEL = ROOT / "artifacts/release/cqt_resnet_p_db_only_8s_v0.5.0.pt"
+MAX_S = None
+VERIFY_EMB = False
 RELEASE_DB_SHA256 = "7a6993a7972f915601fee9ea6ac7fea60da204e032514cbe803146a9f9462d4c"
 
 
@@ -81,14 +83,12 @@ def main() -> None:
     ap.add_argument("--db", type=Path, default=None)
     ap.add_argument("--works", type=Path, default=ROOT / "artifacts/release/catalog_works_v0.5.0.jsonl")
     ap.add_argument("--emit-live", action="store_true", help="also write `live`: tracker active song per step, emitted at t+c (LiveSingRangeEval)")
-    ap.add_argument("--max-s", type=float, default=None)
     ap.add_argument("--singing", action="store_true", help="also write per-step singing probability p")
     ap.add_argument("--model", type=Path, default=RELEASE_MODEL, help="must be the model --db was embedded with")
     ap.add_argument("--head", type=Path, default=None, help="singing head trained on --model's features")
     ap.add_argument("--tracker", type=json.loads, default={}, help="JSON object of StreamTrackerConfig overrides")
     ap.add_argument("--viterbi", type=float, nargs=2, metavar=("BIAS", "PENALTY"), default=None,
                     help="also write `ranges`: the final timeline with the singing state smoothed by smooth_singing")
-    ap.add_argument("--verify-emb", action="store_true", help="compare singing-path embeddings with the plain encoder")
     a = ap.parse_args()
     if a.model != RELEASE_MODEL and (a.db is None or (a.singing and a.head is None)):
         ap.error("--model needs the --db embedded with it, and its own --head with --singing")
@@ -132,7 +132,7 @@ def main() -> None:
     del Eg, sub
 
     t0 = time.perf_counter()
-    aud, decode_mode = load_pcm_16k(a.audio, a.max_s)
+    aud, decode_mode = load_pcm_16k(a.audio, MAX_S)
     T["decode"] = time.perf_counter() - t0
     print(f"decode {decode_mode}: {T['decode']:.1f}s", flush=True)
     t = time.perf_counter()
@@ -142,7 +142,7 @@ def main() -> None:
     t = time.perf_counter()
     emb, p_sing = encode_all(model, cqt, singing=a.singing, head=a.head)
     T["encode"] = time.perf_counter() - t
-    if a.singing and a.verify_emb:
+    if a.singing and VERIFY_EMB:
         emb0, _ = encode_all(model, cqt[:, : 200 + 50 * 600], singing=False)
         print(f"emb max abs diff (singing path vs plain, {len(emb0)} shingles): {np.abs(emb[: len(emb0)] - emb0).max():.2e}")
     n_sh = len(emb)

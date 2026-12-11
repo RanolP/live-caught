@@ -1,13 +1,13 @@
 # live-caught
 
-Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short, degraded live singing audio clips (live vocals over karaoke MR, ±6 semitone key shifts, multi-speaker SYNCROOM collabs, stream compression & chatter) — with a scalable **external UUIDv4 INT8 vector DB**. Training and DB use only official Originals, Karaoke MRs and CC-BY 4.0 LibriSpeech.
+Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short, degraded live singing audio clips (live vocals over karaoke MR, ±6 semitone key shifts, multi-speaker SYNCROOM collabs, stream compression & chatter) — with a scalable **external UUIDv4 INT8 vector DB**. The DB holds only official Originals and Karaoke MRs; training adds open speech and noise negatives (CC-BY 4.0 LibriSpeech, Zeroth-Korean and MUSAN for `v0.6.0`).
 
 ## Architecture at a Glance
 
-- **Core Model (`CQT-ResNet-P`, `1.33M` params, `1.31 MB` INT8 ONNX)**:
+- **Core Model (`CQT-ResNet-P`, `1.33M` params, `1.38 MB` quantized ONNX)**:
   - Input: `16 kHz` mono PCM → fast STFT + sparse `144`-bin log-CQT (`2 bins/semitone`, `25 fps`, `8.0s` = `200` frames; `< 1.5 ms` CPU).
   - Pitch-shift equivariant 2D ResNet + `FreqGeMPool` + `AttentiveStatsPool` → `128-d` L2-normalized embedding.
-  - **1-Thread CPU ONNX INT8 latency**: **`9.51 ms`** per `8.0s` shingle (`< 1%` of 1 CPU core @ 1 Hz).
+  - **1-Thread CPU ONNX latency** per `8.0s` shingle (`v0.6.0`, one machine): **`9.19 ms`** with QUInt8 weights, `39.4 ms` with QInt8 weights.
 - **External Multi-Arrangement Vector DB (`ExternalVectorDB`)**:
   - Keyed by self-managed canonical **UUIDv4 `song_id`** ([`catalog/works.jsonl`](./catalog/works.jsonl)); external IDs (SongStudio, MusicBrainz, VocaDB, TJ/KY) are aliases only.
   - Stores multiple reference arrangements (`Original/MV`, `TJ/KY Karaoke MR`) under the same UUIDv4.
@@ -42,7 +42,7 @@ Evaluated against the `549`-song DB (`1,050` `Original + Karaoke MR` arrangement
 | **Untouched Streamer A** (24 songs, cross-VOD) | Stage-1 + Stage-2 | `16s` | **75.0%** (36/48) | **0.878** | **70.8%** |
 | **Untouched Streamer A** (24 songs, cross-VOD) | Stage-1 + Stage-2 | `24s` | **70.8%** (17/24) | **0.854** | **75.0%** |
 
-See [`docs/v050-db-only-handoff.md`](./docs/v050-db-only-handoff.md) and [`docs/experiments.md`](./docs/experiments.md) for the full ablation & progression log.
+See [`docs/experiments.md`](./docs/experiments.md) for the full ablation & progression log.
 
 ## Demo
 
@@ -63,10 +63,10 @@ src/live_caught/
   train.py         # Symmetric InfoNCE contrastive loss & GPU CQT augmentations
   synth.py         # Deterministic synthetic stress-test generator
 catalog/
-  works.jsonl      # Self-managed canonical UUIDv4 song table (630+ works)
+  works.jsonl      # Self-managed canonical UUIDv4 song table (951 works)
 scripts/           # Data collection, catalog seeding, training, and release export
 benchmarks/        # CPU latency, synthetic, and real-audio open-set benchmarks
-docs/              # Handoff, architecture research, model design, and experiment log
+docs/              # Handoff, architecture research, model design, DB build, eval, and experiment log
 ```
 
 ## Quickstart
@@ -80,26 +80,27 @@ uv run python benchmarks/bench_cpu_latency.py
 # Run zero-training DSP baseline on synthetic open-set stress test
 uv run python benchmarks/bench_dsp_openset.py
 
-# Train DB-only CQT-ResNet-P from scratch (Original/MR + CC-BY 4.0 LibriSpeech)
-uv run python scripts/train_db_only.py --steps 2500 --batch-size 64
-
-# Build uniform UUIDv4 Music Vector DB (Original + Karaoke MR only)
-uv run python scripts/build_v030_db.py
+# Build the Music Vector DB from catalog/works.jsonl with the released encoder (docs/db-build.md)
+uv run python scripts/build_db.py all --model artifacts/release/cqt_resnet_p_db_only_8s_v0.6.0.pt
 
 # Export partitioned constant-RAM HTTP DB (ready for GitHub Pages / R2 / S3)
 uv run python scripts/export_http_db.py --from-release latest --output-dir site --verify
 ```
 
 ## Static HTTP & GitHub Pages Distribution (`lcvt1`)
-- `src/live_caught/httpdb.py` packs any `.lcvdb.npz` into a **64 KB-leaf Acoustic B+Tree** (`PQ16` residuals + sorted per-leaf `deflate-raw` + CSLS hubness) plus cold per-song **4-bit `sqrt`-companded `deflate-raw` Stage-2 + `SongWork` meta## Release Assets (`v0.6.0`)
+- `src/live_caught/httpdb.py` packs any `.lcvdb.npz` into a **64 KB-leaf Acoustic B+Tree** (`PQ16` residuals + sorted per-leaf `deflate-raw` + CSLS hubness) plus cold per-song **4-bit `sqrt`-companded `deflate-raw` Stage-2 + `SongWork` metadata blobs** inside `<= 16 MiB` pack files served over CORS-safelisted HTTP `Range` requests (`206 Partial Content`).
+- `.github/workflows/deploy-db-pages.yml` exports a GitHub Release `.lcvdb.npz`, builds `web/`, and deploys both to GitHub Pages (enable **Settings → Pages → Source: GitHub Actions**). It triggers on a published release, but the `github-pages` environment protection rejects a run on a tag ref, so deploy from `main` with `gh workflow run deploy-db-pages.yml --ref main -f release_tag=<tag>`.
+- With compression enabled by default, `v0.4.0`'s 627-song DB shrinks from `58.49 MB` (`.lcvdb.npz`) to **`14.30 MB`** (`1.4%` of GitHub Pages' 1 GB limit), fitting up to **~44,000 songs** directly on GitHub Pages. Beyond 1 GB, pass `--stage1-origin` / `--stage2-origin` (with `--omit-remote-packs`) to keep `manifest.json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.
+
+## Release Assets (`v0.6.0`)
 Download from GitHub Releases:
 - `cqt_resnet_p_db_only_8s_v0.6.0_int8.onnx` — `1.38 MB` INT8 ONNX encoder (same graph as `v0.5.0`; `scripts/export_onnx.py`)
+  - `scripts/export_onnx.py <weights.pt> <stem>` writes `<stem>_int8.onnx` (QInt8 weights, this asset) and `<stem>_uint8.onnx` (QUInt8 weights, cosine `0.99977` to PyTorch).
+  - Input `cqt` `[1, 1, 144, 200]` comes from `live_caught.frontend.encoder_windows(pcm_16k)`, which turns 16 kHz mono PCM into z-scored 8 s log-CQT windows every 2 s. `frontend.py` needs only numpy.
 - `cqt_resnet_p_db_only_8s_v0.6.0.pt` — `5.36 MB` PyTorch FP32 weights
 - `singing_head_v0.6.0.pt` — `0.10 MB` singing / not-singing head on the encoder's pre-head features
 - `live_caught_music_db_v0.6.0.lcvdb.npz` — `70.37 MB` Music Vector DB (`912` songs, `1,376` `Original + Karaoke MR` sources)
 - `catalog_works_v0.6.0.jsonl` + `catalog_artists_v0.6.0.jsonl` — canonical UUIDv4 works (with source URLs) and artists
-
-json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.
 
 ## Release Assets (`v0.5.0`)
 Download from GitHub Releases:

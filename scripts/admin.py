@@ -22,15 +22,11 @@ def main():
             command = subs.add_parser(operation)
             if operation == 'search':
                 command.add_argument('query', nargs='?', default='')
-                command.add_argument('--q')
             if operation in ('get', 'update', 'put', 'show'):
                 command.add_argument('identifier')
             if operation in ('create', 'update', 'dup-check', 'put', 'run'):
                 command.add_argument('payload', nargs='?', help='JSON object, @file, or - for stdin')
-                command.add_argument('--json', dest='json_payload', help='JSON object, @file, or - for stdin')
                 command.add_argument('--force', action='store_true')
-            if operation == 'run':
-                command.add_argument('--split', default='dev')
     reviews = areas.add_parser('reviews').add_subparsers(dest='operation', required=True)
     reviews.add_parser('get').add_argument('target')
     command = reviews.add_parser('set')
@@ -40,7 +36,6 @@ def main():
     command.add_argument('--note', default='')
     command = reviews.add_parser('queue')
     command.add_argument('--status', choices=('untrusted', 'unreviewed', 'rejected'), default='untrusted')
-    command.add_argument('--limit', type=int)
     hints = areas.add_parser('hints').add_subparsers(dest='operation', required=True)
     command = hints.add_parser('list')
     command.add_argument('--target')
@@ -54,7 +49,7 @@ def main():
     args = parser.parse_args()
     try:
         operation = getattr(args, 'operation', 'list')
-        raw = getattr(args, 'json_payload', None) or getattr(args, 'payload', None)
+        raw = getattr(args, 'payload', None)
         if raw == '-':
             raw = sys.stdin.read()
         elif raw and raw.startswith('@'):
@@ -69,7 +64,7 @@ def main():
         if args.area == 'tuning':
             path += '/' + {'params': 'params', 'run': 'runs', 'runs': 'runs', 'show': 'runs/' + getattr(args, 'identifier', '')}[operation]
             if operation == 'run':
-                data = {'params': data.get('params', data), 'split': args.split}
+                data = {'params': data.get('params', data), 'split': 'dev'}
         elif operation == 'dup-check':
             path += '/dup-check'
         elif hasattr(args, 'identifier'):
@@ -83,7 +78,7 @@ def main():
                 query = {'target': args.target}
             else:
                 path += '/queue'
-                query = {'status': args.status, 'limit': args.limit}
+                query = {'status': args.status, 'limit': None}
         if args.area == 'hints':
             if operation == 'list':
                 query = {'target': args.target, 'status': args.status}
@@ -91,7 +86,7 @@ def main():
                 method, data = 'POST', {'target': args.target, 'text': args.text}
             else:
                 method, path, data = 'POST', '/hints/' + args.identifier + '/resolve', {'result': args.result}
-        result = dispatch(args.root, method, path, data, getattr(args, 'q', None) or getattr(args, 'query', ''), query)
+        result = dispatch(args.root, method, path, data, getattr(args, 'query', ''), query)
         code = 0
     except AdminError as exc:
         result = exc.payload

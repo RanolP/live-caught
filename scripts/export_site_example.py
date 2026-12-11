@@ -21,6 +21,10 @@ from live_caught.dataset import decode_audio_16k_mono
 from live_caught.frontend import LogFreqConfig, LogFreqFrontend
 
 ROOT = Path(__file__).resolve().parents[1]
+EXCERPT = 60  # where the excerpt starts in the song, an even second
+TOP = 3
+MODEL = ROOT / "artifacts/cycle3/neg.pt"  # the model the cache was built with
+WORKS = ROOT / "artifacts/cycle3/db2/works.jsonl"  # the catalog the database was built from
 
 
 def main() -> None:
@@ -29,17 +33,13 @@ def main() -> None:
     ap.add_argument("song_id")
     ap.add_argument("start", type=float)
     ap.add_argument("end", type=float)
-    ap.add_argument("--excerpt", type=int, default=60, help="where the excerpt starts in the song, an even second")
-    ap.add_argument("--top", type=int, default=3)
-    ap.add_argument("--model", type=Path, default=ROOT / "artifacts/cycle3/neg.pt", help="the model the cache was built with")
-    ap.add_argument("--works", type=Path, default=ROOT / "artifacts/cycle3/db2/works.jsonl", help="the catalog the database was built from")
     a = ap.parse_args()
     z = np.load(a.cache / "cands.npz")
     ids = z["uuids"]
     hits = []
     for i in range(int(a.start // 2), int(a.end // 2)):
         rows = np.nonzero((z["i"] == i) & (z["c"] == 8))[0]
-        for r in rows[np.argsort(-z["s1"][rows], kind="stable")][: a.top]:
+        for r in rows[np.argsort(-z["s1"][rows], kind="stable")][: TOP]:
             hits.append([i * 2, round(float(z["off"][r])), int(ids[z["u"][r]] == a.song_id)])
     pcm = np.load(ROOT / f"data/demo_vods/{a.cache.name}.16k.f32.npy", mmap_mode="r")[int(a.start * 16000) : int(a.end * 16000)]
 
@@ -53,20 +53,20 @@ def main() -> None:
               if r["label"] == a.song_id and r["start_s"] < a.end and r["end_s"] > a.start]
 
     fe = LogFreqFrontend(LogFreqConfig(bins_per_octave=24))
-    emb, _ = dbbuild.encode_cqt(dbbuild.load_model(a.model), fe, fe.log_cqt(np.array(pcm[: 60 * 16000]), cmvn=False))
+    emb, _ = dbbuild.encode_cqt(dbbuild.load_model(MODEL), fe, fe.log_cqt(np.array(pcm[: 60 * 16000]), cmvn=False))
 
     def digits(x: np.ndarray) -> list[str]:
         d = np.clip(np.floor((x / 0.2 + 1) * 5), 0, 9).astype(int)
         return ["".join(map(str, row)) for row in d]
 
-    [work] = [w for w in map(json.loads, a.works.read_text(encoding="utf-8").splitlines()) if w["id"] == a.song_id]
+    [work] = [w for w in map(json.loads, WORKS.read_text(encoding="utf-8").splitlines()) if w["id"] == a.song_id]
     key = dbbuild.source_key(work["sources"]["original"])
-    mid = dbbuild.model_id(a.model)
+    mid = dbbuild.model_id(MODEL)
     vecs, offs = dbbuild.load_emb(dbbuild.emb_path(mid, key), mid)
-    rows = [int(np.nonzero(offs == a.excerpt + 2 * i)[0][0]) for i in range(8)]
+    rows = [int(np.nonzero(offs == EXCERPT + 2 * i)[0][0]) for i in range(8)]
     audio = decode_audio_16k_mono(dbbuild.opus_path(key), sample_rate=16_000)
-    embed = {"title": work["title"]["original"], "start": a.excerpt, "emb": digits(vecs[rows]),
-             "wave": loudness(audio[a.excerpt * 16000 : (a.excerpt + 22) * 16000], 1000)}
+    embed = {"title": work["title"]["original"], "start": EXCERPT, "emb": digits(vecs[rows]),
+             "wave": loudness(audio[EXCERPT * 16000 : (EXCERPT + 22) * 16000], 1000)}
     out = {"start": a.start, "end": a.end, "song": a.song_id, "range": span, "wave": wave, "hits": hits,
            "embed": embed, "stream": digits(emb[:16, :16])}
     (ROOT / "web/src/example.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

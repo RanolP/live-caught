@@ -38,6 +38,13 @@ from live_caught.httpdb import (
 from live_caught.vectordb import ExternalVectorDB
 
 DEFAULT_REPO = os.environ.get("GITHUB_REPOSITORY", "RanolP/live-caught")
+LEAF_MAX_KB = 64
+BRANCH_FACTOR = 384
+PACK_MAX_MB = 16
+PQ_M = 16  # residual PQ subvectors (16 = fast/compact, 32 = max Stage-1 top-1)
+BOUNDARY_RATIO = 0.94  # Voronoi border replication ratio (<= 0 disables)
+NO_COMPRESS = False
+STAGE2_INT8 = False  # True keeps 8-bit Stage-2 tracks instead of 4-bit sqrt packing
 
 
 INDEX_HTML = r"""<!doctype html>
@@ -400,16 +407,8 @@ def main() -> None:
     parser.add_argument("--input", type=Path, default=None, help="Path to input .lcvdb.npz file")
     parser.add_argument("--catalog", type=Path, default=ROOT / "catalog" / "works.jsonl", help="Path to works.jsonl")
     parser.add_argument("--from-release", type=str, default=None, help="Download .lcvdb.npz from GitHub Release tag or 'latest'")
-    parser.add_argument("--repo", type=str, default=DEFAULT_REPO, help="GitHub owner/repo for --from-release")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "site", help="Static site output directory")
     parser.add_argument("--version", type=str, default=None, help="Version tag written into manifest.json")
-    parser.add_argument("--leaf-max-kb", type=int, default=64, help="Hard byte cap per Stage-1 leaf page in KB")
-    parser.add_argument("--branch-factor", type=int, default=384, help="Max children per routing node")
-    parser.add_argument("--pack-max-mb", type=int, default=16, help="Max pack file size in MiB")
-    parser.add_argument("--pq-m", type=int, default=16, help="Residual PQ subvectors (16=default fast/compact, 32=max S1 Top-1)")
-    parser.add_argument("--boundary-ratio", type=float, default=0.94, help="Voronoi border replication ratio (<=0 disables)")
-    parser.add_argument("--no-compress", action="store_true", help="Disable per-leaf and per-song deflate-raw compression")
-    parser.add_argument("--stage2-int8", action="store_true", help="Keep 8-bit Stage-2 tracks instead of 4-bit sqrt packing")
     parser.add_argument("--stage1-origin", type=str, default="./", help="Base URL for Stage-1 leaf & route packs")
     parser.add_argument("--stage2-origin", type=str, default="./", help="Base URL for Stage-2 + metadata packs")
     parser.add_argument(
@@ -428,7 +427,7 @@ def main() -> None:
     try:
         if args.from_release:
             assert tmp_ctx is not None
-            db_path, cat_path, version_tag = fetch_release_inputs(args.repo, args.from_release, Path(tmp_ctx.name))
+            db_path, cat_path, version_tag = fetch_release_inputs(DEFAULT_REPO, args.from_release, Path(tmp_ctx.name))
             if args.version:
                 version_tag = args.version
         else:
@@ -447,14 +446,14 @@ def main() -> None:
         db_out.mkdir(parents=True, exist_ok=True)
 
         cfg = HttpDBConfig(
-            leaf_max_bytes=args.leaf_max_kb * 1024,
-            branch_factor=args.branch_factor,
-            pack_max_bytes=args.pack_max_mb * 1024 * 1024,
-            pq_m=args.pq_m,
-            boundary_ratio=args.boundary_ratio if args.boundary_ratio > 0 else None,
-            compress_leaves=not args.no_compress,
-            stage2_4bit=not args.stage2_int8,
-            compress_stage2=not args.no_compress,
+            leaf_max_bytes=LEAF_MAX_KB * 1024,
+            branch_factor=BRANCH_FACTOR,
+            pack_max_bytes=PACK_MAX_MB * 1024 * 1024,
+            pq_m=PQ_M,
+            boundary_ratio=BOUNDARY_RATIO if BOUNDARY_RATIO > 0 else None,
+            compress_leaves=not NO_COMPRESS,
+            stage2_4bit=not STAGE2_INT8,
+            compress_stage2=not NO_COMPRESS,
             stage1_leaf_origins=({"max_pack": 999_999, "base_url": args.stage1_origin},),
             stage1_route_origins=({"max_pack": 999_999, "base_url": args.stage1_origin},),
             stage2_origins=({"max_pack": 999_999, "base_url": args.stage2_origin},),

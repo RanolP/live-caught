@@ -15,6 +15,7 @@ from pathlib import Path
 from live_caught import range_eval as R
 
 ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "web/public/timelines"
 
 
 def right_share(gt: list[R.Range], pred: list[R.Range], dur: float) -> float:
@@ -29,7 +30,6 @@ def main() -> None:
     ap.add_argument("--baseline", type=Path, required=True, help="tuning cache whose <video_id>/timeline.json is compared")
     ap.add_argument("--works", type=Path, required=True, help="works of the DB both timelines were made with")
     ap.add_argument("--merges", type=Path, required=True, help="JSON {merged work id: kept work id} for that DB")
-    ap.add_argument("--out", type=Path, default=ROOT / "web/public/timelines")
     a = ap.parse_args()
     in_db = {json.loads(x)["id"] for x in a.works.read_text(encoding="utf-8").splitlines() if x.strip()}
     merges = json.loads(a.merges.read_text(encoding="utf-8"))
@@ -60,12 +60,12 @@ def main() -> None:
         lost = ids - shown.keys() - {R.UNKNOWN, R.NOT_SINGING}
         if lost:
             raise SystemExit(f"{vid}: songs missing from web/public/works.json: {sorted(lost)}")
-        p = a.out / f"{vid}.json"
+        p = OUT / f"{vid}.json"
         p.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(p.name, f"{p.stat().st_size / 1e6:.2f} MB", len(out["ranges"]), "ranges", out["score"])
     # The recording picker shows every recording's score before its timeline is loaded.
-    scores = {q.stem: json.loads(q.read_text(encoding="utf-8"))["score"]["now"] for q in sorted(a.out.glob("*.json")) if q.name != "index.json"}
-    (a.out / "index.json").write_text(json.dumps(scores) + "\n", encoding="utf-8")
+    scores = {q.stem: json.loads(q.read_text(encoding="utf-8"))["score"]["now"] for q in sorted(OUT.glob("*.json")) if q.name != "index.json"}
+    (OUT / "index.json").write_text(json.dumps(scores) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

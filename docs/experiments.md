@@ -112,3 +112,38 @@ Streams: 4-person **Yamaha SYNCROOM** collab (`Collab Group C`, solo + rap duets
   - **Song Recall**: `11 / 11` (`100.0%`) | **Precision**: `100.0%` | **Splits**: `0` | **FP/hr**: `0.00`
   - **Start-time MAE**: `5.51s` | **Median AE**: `4.00s` | **Signed Bias**: `+2.75s` (vs. human comment timestamps)
   - **Within Tolerance**: `±3s = 27.3%`, `±5s = 54.5%`, `±10s = 81.8%`
+
+## 6. DB-Only Retraining (`v0.5.0`)
+
+`v0.5.0` re-learned `CQT-ResNet-P` from scratch on `Original` + `TJ/KY Karaoke MR` source audio only, plus CC-BY 4.0 LibriSpeech `dev-clean` speech negatives. The numbers below come from a Colab T4 run whose checkpoint was lost before download. The source list was the legacy `catalog/sources.jsonl`, which has since been folded into `catalog/works.jsonl` and removed.
+
+- **Pair audit:** of `367` songs with both `original` and `karaoke_mr` URLs, `7` shared identical URLs (`360` distinct pairs) and about `25–35%` were noisy `ytsearch1` mismatches (e.g. the wrong song by the same artist).
+- **Zero-mean FFT alignment:** raw non-negative chroma alignment hit flat-spectrum correlation hubs (`peak_z = 1.1–1.5` on genuine pairs). Subtracting the per-frame mean across the 12 pitch classes (`Bass + CENS + DLNCO + Onset`, 2D full-song FFT) separates genuine `(Original, Karaoke MR)` pairs (`peak_z = 5.57–11.70`, `99–100%` locally aligned 8 s chunks) from mismatches (`peak_z = 1.42–2.21`), giving about `220+` clean cross-arrangement pairs (about `3.4×` the `66` single-streamer pairs of `v0.1.0`/`v0.4.0`).
+- **Synthetic live-over-MR CQT augmentation (`augment_db_to_live_cqt`):** `±6` semitone pitch shifts, batched `grid_sample` `±6%` tempo stretch, `C4–C7` vocal-band donor overlay, room-reverb temporal blur, 6-band mic EQ, SpecAugment, and LibriSpeech speech/chatter mixing.
+- **Colab training pool:** `125` train / `20` val aligned pairs + `366` non-eval DB tracks + `155` LibriSpeech clips (`2,000` steps, `batch_size=64`, `8.0s` window). All `40` eval songs (`25` positive candidates + `15` unknown negatives) were excluded from training.
+- **Eval DB:** `210` songs / `413` `Original + Karaoke MR` arrangements, the same for both models. **Negatives:** `15` held-out unknown songs + `12` real Japanese/Korean talk-stream clips.
+
+### Suite 1: 21 Unseen Public Utawaku Live Covers (`-3` to `+4` semitones)
+
+| Pipeline | Context | `v0.4.0` Top-1 | DB-Only Top-1 | `v0.4.0` AUROC (all/talk) | DB-Only AUROC (all/talk) | `v0.4.0` TPR@1% | DB-Only TPR@1% |
+|---|---:|---:|---:|---|---|---:|---:|
+| **Stage-1 only** | `8s` | 73.0% | **81.0%** (+8.0) | 0.808 / 0.846 | **0.853 / 0.969** | **47.6%** | 12.7% |
+| **Stage-1 only** | `16s` | 90.5% | **97.6%** (+7.1) | 0.908 / 0.917 | **0.943 / 0.988** | **73.8%** | 28.6% |
+| **Stage-1 only** | `24s` | 95.2% | **100.0%** (+4.8) | 0.936 / 0.913 | **0.967 / 0.984** | **71.4%** | 66.7% |
+| **Stage-1 + Stage-2** | `8s` | 87.3% | **88.9%** (+1.6) | 0.876 / 0.932 | **0.927 / 0.964** | **61.9%** | 60.3% |
+| **Stage-1 + Stage-2** | `16s` | 97.6% | **97.6%** (0.0) | **0.993 / 0.997** | 0.982 / 0.994 | **92.9%** | 83.3% |
+| **Stage-1 + Stage-2** | `24s` | 95.2% | **100.0%** (+4.8) | 0.974 / 0.980 | **1.000 / 1.000** | 95.2% | **100.0%** |
+
+- At `24s`, `v0.4.0` missed `텔레캐스터 비보이 (+3st)` while DB-Only got `21/21` (`0` misses).
+- Stage-1-only `TPR @ 1% FAR` at `8s`/`16s` was pulled down by a single high-scoring unknown-song outlier despite higher overall AUROC (`0.853` vs `0.808` at `8s`) and much stronger talk rejection (`0.969` vs `0.846`).
+
+### Suite 2: 20 Held-Out Key-Shifted Degraded `Karaoke MR → Original`-Only DB (`±1–5` st)
+
+| Pipeline | Context | `v0.4.0` Top-1 | DB-Only Top-1 | `v0.4.0` AUROC | DB-Only AUROC | `v0.4.0` TPR@1% | DB-Only TPR@1% |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Stage-1 only** | `8s` | 46.7% | **70.0%** (+23.3) | 0.646 | **0.843** | 16.7% | **36.7%** |
+| **Stage-1 only** | `16s` | 62.5% | **90.0%** (+27.5) | 0.726 | **0.886** | 25.0% | **55.0%** |
+| **Stage-1 only** | `24s` | 65.0% | **80.0%** (+15.0) | 0.796 | **0.894** | 30.0% | **70.0%** |
+| **Stage-1 + Stage-2** | `8s` | 51.7% | **75.0%** (+23.3) | 0.705 | **0.865** | 35.0% | **55.0%** |
+| **Stage-1 + Stage-2** | `16s` | 77.5% | **100.0%** (+22.5) | 0.801 | **0.973** | 35.0% | **77.5%** |
+| **Stage-1 + Stage-2** | `24s` | 75.0% | **95.0%** (+20.0) | 0.737 | **0.948** | 40.0% | **75.0%** |

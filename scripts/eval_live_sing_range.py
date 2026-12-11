@@ -1,8 +1,7 @@
 """LiveSingRangeEval scorer (docs/live-sing-range-eval.md): three axes over VODs with ground-truth ranges.
 
   eval_live_sing_range.py --split dev --db artifacts/release/live_caught_music_db_v0.5.0.lcvdb.npz
-  eval_live_sing_range.py --split dev --self-check          # GT scored against a synthetic perfect timeline
-  eval_live_sing_range.py --split dev --use proposed       # score against the model-proposed times instead
+  SELF_CHECK and USE (module constants) switch to a synthetic perfect timeline or the model-proposed times.
 
 GT files: eval/live_sing_range/<video_id>.json.  Model timelines: <timelines>/<video_id>.json written by
 scripts/build_demo_timelines_fast.py --singing --emit-live (segments = final timeline, steps[].p, live, cost).
@@ -18,6 +17,11 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
+GT_DIR = ROOT / "eval" / "live_sing_range"
+USE = "confirmed"  # or "proposed": score against the model-proposed times
+SELF_CHECK = False  # True: score the GT against a synthetic perfect timeline (sanity)
+MIN_STATE_S = 10.0  # fold Unknown/NotSinging pieces shorter than this (0 = raw)
+ONLY_CONFIRMED = False  # skip GT files whose status is not confirmed
 sys.path.insert(0, str(ROOT / "src"))
 from live_caught import range_eval as R  # noqa: E402
 
@@ -52,13 +56,8 @@ def pct(xs, q):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["dev", "test"], required=True)
-    ap.add_argument("--gt-dir", type=Path, default=ROOT / "eval" / "live_sing_range")
     ap.add_argument("--timelines", type=Path, default=ROOT / "data" / "eval_timelines")
     ap.add_argument("--db", type=Path, help="DB under test: GT songs absent from it are scored as Unknown Song")
-    ap.add_argument("--use", choices=["confirmed", "proposed"], default="confirmed", help="which GT times to score against")
-    ap.add_argument("--self-check", action="store_true", help="synthetic perfect timeline from the GT (sanity)")
-    ap.add_argument("--min-state-s", type=float, default=10.0, help="fold Unknown/NotSinging pieces shorter than this (0 = raw)")
-    ap.add_argument("--only-confirmed", action="store_true", help="skip GT files whose status is not confirmed")
     ap.add_argument("--json", type=Path, help="also write the numbers here")
     a = ap.parse_args()
 
@@ -66,18 +65,18 @@ def main() -> None:
     if a.db:
         z = np.load(a.db, allow_pickle=True)
         db_ids = {str(s) for s in z["song_ids"].tolist()}
-    files = sorted(p for p in a.gt_dir.glob("*.json") if p.name != "dev_candidates.json")
+    files = sorted(p for p in GT_DIR.glob("*.json") if p.name != "dev_candidates.json")
     vods = []
     for p in files:
         gt = R.load_gt(p)
-        if gt.get("split") != a.split or (a.only_confirmed and gt.get("status") != "confirmed"):
+        if gt.get("split") != a.split or (ONLY_CONFIRMED and gt.get("status") != "confirmed"):
             continue
         vods.append(gt)
     if not vods:
-        raise SystemExit(f"no GT files for split={a.split} in {a.gt_dir}")
-    key = "proposed_" if a.use == "proposed" else ""
-    print(f"LiveSingRangeEval split={a.split} gt={a.use} vods={len(vods)} db={'none' if db_ids is None else a.db.name} "
-          f"self_check={a.self_check} min_state_s={a.min_state_s}")
+        raise SystemExit(f"no GT files for split={a.split} in {GT_DIR}")
+    key = "proposed_" if USE == "proposed" else ""
+    print(f"LiveSingRangeEval split={a.split} gt={USE} vods={len(vods)} db={'none' if db_ids is None else a.db.name} "
+          f"self_check={SELF_CHECK} min_state_s={MIN_STATE_S}")
     drafts = sum(1 for g in vods if g.get("status") != "confirmed")
     if drafts:
         print(f"  NOTE {drafts}/{len(vods)} GT files are unconfirmed drafts (proposed times); scores are not yet meaningful")
@@ -91,7 +90,7 @@ def main() -> None:
     for gt in vods:
         vid, dur = gt["video_id"], float(gt["duration_s"])
         g = R.fill_gaps(R.gt_ranges(gt, db_ids, key), dur)
-        if a.self_check:
+        if SELF_CHECK:
             tl = R.synth_timeline_from_gt(g, dur)
             pred = R.fill_gaps(R.merge_adjacent([R.Range(x.start, x.end, x.label) for x in g]), dur)
         else:
@@ -100,7 +99,7 @@ def main() -> None:
                 no_tl.append(vid)
                 continue
             tl = json.loads(tp.read_text(encoding="utf-8"))
-            pred = R.final_timeline(tl, dur, a.min_state_s)
+            pred = R.final_timeline(tl, dur, MIN_STATE_S)
         for q in R.merge_adjacent(pred):
             if R.label_class(q.label) != R.NOT_SINGING:
                 frac_bounds += [abs(q.start - round(q.start)) > 1e-6, abs(q.end - round(q.end)) > 1e-6]
@@ -158,7 +157,7 @@ def main() -> None:
             print(f"    seconds from true start: median {np.median(l):.1f}  mean {l.mean():.1f}  p90 {np.percentile(l,90):.1f}  share <= 5 s: {np.mean(l<=5):.1%} (target <= 5 s)")
     else:
         print("  detection latency: n/a (timelines carry no `live` labels; rebuild with --emit-live)")
-    if a.use == "confirmed":
+    if USE == "confirmed":
         bias = [(r["start"] - r["proposed_start"], r["end"] - r["proposed_end"]) for gt in vods for r in gt["ranges"] if r["label"] != R.NOT_SINGING]
         if bias:
             bb = np.array(bias)
