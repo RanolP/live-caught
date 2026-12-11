@@ -17,13 +17,11 @@ from pathlib import Path
 
 import numpy as np
 
+from .frontend import BPO, HOP_S, NORM_EPS, WINDOW_S, zscore_windows  # noqa: F401  (re-exported)
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
-WINDOW_S = 8.0
-HOP_S = 2.0
-BPO = 24
 BASE_C = 32
-NORM_EPS = 1e-4
 EMBED_DIM = 128
 
 _YT = re.compile(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})")
@@ -193,10 +191,7 @@ def encode_cqt(model, fe, cqt: np.ndarray, batch: int = 128) -> tuple[np.ndarray
     outs = []
     with torch.no_grad():
         for i in range(0, len(shingles), batch):
-            s = shingles[i : i + batch]
-            m = s.mean(axis=(1, 2), keepdims=True)
-            sd = s.std(axis=(1, 2), keepdims=True) + NORM_EPS
-            x = torch.from_numpy(((s - m) / sd)[:, None, :, :]).cuda()
+            x = torch.from_numpy(zscore_windows(shingles[i : i + batch])[:, None, :, :]).cuda()
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
                 z = model(x)
             outs.append(z.float().cpu().numpy())

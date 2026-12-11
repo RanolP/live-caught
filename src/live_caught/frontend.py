@@ -1,9 +1,24 @@
-"""Fast 16 kHz STFT -> log-frequency (pseudo-CQT) and chroma frontend."""
+"""Fast 16 kHz STFT -> log-frequency (pseudo-CQT) and chroma frontend.
+
+Numpy only, so this file can be copied into another project as is. To feed the released encoder
+(`cqt_resnet_p_db_only_8s_<version>_int8.onnx`, input `cqt` [1, 1, 144, 200]):
+
+    pcm = ...                                  # float32 mono PCM at 16 kHz
+    windows, offsets_s = encoder_windows(pcm)  # (N, 1, 144, 200), (N,)
+    emb = [sess.run(None, {"cqt": w[None]})[0][0] for w in windows]
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import numpy as np
+
+SAMPLE_RATE = 16_000
+BPO = 24  # 144 bins
+WINDOW_S = 8.0  # 200 frames at 25 fps
+HOP_S = 2.0
+NORM_EPS = 1e-4
 
 
 @dataclass(frozen=True)
@@ -124,3 +139,26 @@ class LogFreqFrontend:
         shingles = np.stack([feat[:, s : s + win_frames] for s in starts], axis=0)
         offsets_s = starts.astype(np.float32) / float(self.cfg.fps)
         return shingles, offsets_s
+
+
+@lru_cache(maxsize=1)
+def _encoder_frontend() -> LogFreqFrontend:
+    return LogFreqFrontend(LogFreqConfig(bins_per_octave=BPO))
+
+
+def waveform_to_log_cqt(audio: np.ndarray) -> np.ndarray:
+    """float32 mono PCM at 16 kHz -> log-CQT (144, T) at 25 fps, the encoder's feature (no normalisation)."""
+    return _encoder_frontend().log_cqt(audio, cmvn=False)
+
+
+def zscore_windows(shingles: np.ndarray) -> np.ndarray:
+    """Per-window z-score of (N, F, W) shingles, the normalisation the encoder was trained with."""
+    m = shingles.mean(axis=(1, 2), keepdims=True)
+    sd = shingles.std(axis=(1, 2), keepdims=True) + NORM_EPS
+    return (shingles - m) / sd
+
+
+def encoder_windows(audio: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """float32 mono PCM at 16 kHz -> encoder input (N, 1, 144, 200) float32 and window start times (N,) in seconds."""
+    shingles, offsets = _encoder_frontend().slice_shingles(waveform_to_log_cqt(audio), window_s=WINDOW_S, hop_s=HOP_S)
+    return zscore_windows(shingles)[:, None, :, :].astype(np.float32, copy=False), offsets
