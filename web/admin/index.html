@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Backstage admin</title><link rel="stylesheet" href="../src/style.css"><link rel="stylesheet" href="../src/admin/ground-truth.css"><link rel="stylesheet" href="../src/admin/admin.css"></head><body><main><h1>Backstage admin</h1><nav aria-label="Admin sections" id="tabs"></nav><section id="works"></section><section id="unrecovered" hidden></section><section id="ground-truth" hidden>
+  <div class="gt-top">
+    <select id="gt-list" aria-label="Recording"><option value="">Choose a recording</option></select>
+    <label class="chk"><input id="approve" type="checkbox"> Setlist matches this recording</label>
+    <span id="msg" role="status"></span>
+  </div>
+  <div id="app" hidden>
+    <div class="gt-stage">
+      <video id="video" controls preload="auto"></video>
+      <div class="gt-pick">
+        <input id="label" aria-label="Label of the selected range" autocomplete="off" spellcheck="false">
+        <ul id="options"></ul>
+      </div>
+      <ol id="ranges" class="gt-ranges"></ol>
+    </div>
+    <div class="gt-tools" id="tools"></div>
+    <canvas id="zoomed" class="gt-zoomed"></canvas>
+    <canvas id="whole" class="gt-whole"></canvas>
+  </div>
+</section><section id="duplicates" hidden></section><section id="queue" hidden></section><section id="tuning" hidden></section></main><script type="module" src="../src/admin/main.ts"></script></body></html>

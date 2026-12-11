@@ -1,0 +1,28 @@
+main:has(#ground-truth:not([hidden])){max-width:none}
+.err{color:#c0392b}
+.gt-top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.gt-top select{width:auto;max-width:100%}
+.gt-top .chk{margin:0}
+#msg.bad{color:#c0392b;font-weight:600}
+.gt-stage{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.1fr);gap:12px;height:max(300px,calc(100vh - 480px))}
+.gt-stage>*{min-height:0;height:100%}
+.gt-stage video{width:100%;background:#000;border-radius:6px}
+.gt-pick{display:flex;flex-direction:column}
+.gt-pick ul,.gt-ranges{flex:1;overflow:auto;margin:0;padding:0;list-style:none;border:1px solid var(--line);border-radius:6px}
+.gt-pick ul{margin-top:6px}
+.gt-pick li,.gt-ranges li{display:flex;gap:8px;align-items:baseline;padding:4px 8px;cursor:pointer;font-size:14px}
+.gt-pick li.on,.gt-ranges li.cur{background:var(--card);box-shadow:inset 3px 0 var(--acc)}
+.gt-pick li:hover,.gt-ranges li:hover{background:var(--card)}
+.gt-pick li.used{color:var(--mut)}
+.gt-pick small{color:var(--mut);margin-left:auto;white-space:nowrap}
+.gt-ranges li.ns{color:var(--mut)}
+.gt-ranges time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gt-ranges span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gt-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 6px}
+.gt-tools button{font:inherit;font-size:14px;min-height:34px;padding:2px 10px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.gt-tools button.on{border-color:#e11d48;color:#e11d48}
+.gt-tools kbd{font:600 12px ui-monospace,monospace;color:var(--mut);margin-left:6px}
+.gt-tools output{font-variant-numeric:tabular-nums;font-weight:600;min-width:6.5em}
+.gt-zoomed,.gt-whole{display:block;width:100%;border:1px solid var(--line);border-radius:6px;touch-action:none;cursor:pointer}
+.gt-zoomed{height:170px}.gt-whole{height:36px;margin-top:6px}
+@media (max-width:1000px){.gt-stage{grid-template-columns:minmax(0,1fr);height:auto}.gt-stage>*{height:auto}.gt-pick ul,.gt-ranges{max-height:40vh}}

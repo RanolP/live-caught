@@ -1,0 +1,9 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Ground truth regression check</title><pre id="result">Running</pre><script type="module">
+import {nudge, exportGt} from '../src/admin/gt.ts';
+// Regression: nudging a shared boundary must move both ranges and preserve the exported metadata.
+const gt = {video_id:'test',split:'dev',duration_s:20,ranges:[{start:0,end:10,label:'Not Singing',proposed_start:0,proposed_end:10},{start:10,end:20,label:'work',proposed_start:10,proposed_end:20,reviewed:true}]};
+nudge(gt,1,'start',0.1,true);
+const out=JSON.parse(exportGt(gt,true));
+if(out.ranges[0].end!==10.1 || out.ranges[1].start!==10.1 || out.status!=='confirmed' || out.ranges[1].proposed_start!==10) throw new Error('Shared boundary or export regression');
+document.getElementById('result').textContent='PASS: shared boundary, 0.1-second nudge, confirmation and metadata preservation';
+</script></html>
