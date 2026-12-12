@@ -80,22 +80,22 @@
     <li><b>Cost</b>: how soon a song is named after it starts, and how much CPU time and memory that takes.</li>
   </ul>
   <table>
-    <thead><tr><th scope="col"></th><th scope="col">v0.5.0</th><th scope="col">v0.6.0</th><th scope="col">v0.7.0</th></tr></thead>
+    <thead><tr><th scope="col"></th><th scope="col">v0.5.0</th><th scope="col">v0.6.0</th><th scope="col">v0.7.0</th><th scope="col">v0.7.1</th></tr></thead>
     <tbody class="total">
-      <tr><th scope="row">Overall<sup>1</sup></th><td>57.5%</td><td>69.3%</td><td>82.4%</td></tr>
+      <tr><th scope="row">Overall<sup>1</sup></th><td>57.5%</td><td>69.3%</td><td>82.4%</td><td>82.4%</td></tr>
     </tbody>
     <tbody>
-      <tr class="grp"><th scope="colgroup" colspan="4">Trust</th></tr>
-      <tr><th scope="row">Time labelled correctly</th><td>87.4%</td><td>95.2%</td><td>98.0%</td></tr>
-      <tr><th scope="row">Database songs found</th><td>93.8%</td><td>100%</td><td>100%</td></tr>
-      <tr><th scope="row">Songs outside the database flagged</th><td>87.3%</td><td>92.9%</td><td>92.9%</td></tr>
-      <tr><th scope="row">No misidentification<sup>2</sup></th><td>100%</td><td>100%</td><td>100%</td></tr>
-      <tr><th scope="row">No false alarm<sup>3</sup></th><td>73.5%</td><td>100%</td><td>100%</td></tr>
+      <tr class="grp"><th scope="colgroup" colspan="5">Trust</th></tr>
+      <tr><th scope="row">Time labelled correctly</th><td>87.4%</td><td>95.2%</td><td>98.0%</td><td>98.0%</td></tr>
+      <tr><th scope="row">Database songs found</th><td>93.8%</td><td>100%</td><td>100%</td><td>100%</td></tr>
+      <tr><th scope="row">Songs outside the database flagged</th><td>87.3%</td><td>92.9%</td><td>92.9%</td><td>92.9%</td></tr>
+      <tr><th scope="row">No misidentification<sup>2</sup></th><td>100%</td><td>100%</td><td>100%</td><td>100%</td></tr>
+      <tr><th scope="row">No false alarm<sup>3</sup></th><td>73.5%</td><td>100%</td><td>100%</td><td>100%</td></tr>
     </tbody>
     <tbody>
-      <tr class="grp"><th scope="colgroup" colspan="4">Boundaries</th></tr>
-      <tr><th scope="row">Boundary score<sup>4</sup></th><td>−31.0%</td><td>−11.6%</td><td>36.6%</td></tr>
-      <tr><th scope="row">Songs found in one piece</th><td>84.1%</td><td>93.7%</td><td>96.7%</td></tr>
+      <tr class="grp"><th scope="colgroup" colspan="5">Boundaries</th></tr>
+      <tr><th scope="row">Boundary score<sup>4</sup></th><td>−31.0%</td><td>−11.6%</td><td>36.6%</td><td>36.6%</td></tr>
+      <tr><th scope="row">Songs found in one piece</th><td>84.1%</td><td>93.7%</td><td>96.7%</td><td>96.7%</td></tr>
     </tbody>
   </table>
   <p class="foot">Each score is averaged over the two demo recordings, A1 and A2.<br><sup>1</sup> Half the mean of the Trust rows plus half the mean of the Boundaries rows, after clamping each row to between −100% and 100%.<br><sup>2</sup> −100% for every 10 s in which a wrong song is named.<br><sup>3</sup> The time a database song is named where none was sung, as a share of the time database songs were sung, scores 100% at 0%, 0% at 10% and −100% at 20%. Running past the end of a song it found counts only toward the boundary score.<br><sup>4</sup> Each start and end scores 100% when exact, 0% when 2.5 s off, and less beyond that, down to −100%. The row is their mean.</p>
