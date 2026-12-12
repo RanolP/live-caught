@@ -156,7 +156,7 @@ def main() -> None:
     for key in INPUT_NAMES:
         parser.add_argument(f"--{key}", type=Path, required=True)
     parser.add_argument("--merges", type=Path, help="JSON mapping merged work IDs to kept work IDs")
-    parser.add_argument("--reuse-assets-from", type=version_arg, help="reattach an existing version's assets under their original names")
+    parser.add_argument("--reuse-assets-from", type=version_arg, help="reattach an existing version's inputs under their original names; ONNX is exported as the new version")
     parser.add_argument("--out", type=Path, help="preview all outputs here instead of updating the checkout and artifacts/release")
     parser.add_argument("--publish", action="store_true", help="push clean main, create the GitHub release, and dispatch Pages")
     args = parser.parse_args()
@@ -187,20 +187,10 @@ def main() -> None:
                 check_asset(target, digest(source))
             shutil.copyfile(source, path)
 
-        stem = stage / ENCODER.format(asset_version)
+        # The ONNX exports always carry the new version's name, also when the inputs are reused.
+        stem = stage / ENCODER.format(args.version)
         onnx = [stage / f"{stem.name}_{suffix}.onnx" for suffix in RELEASE_SUFFIXES]
-        fresh = []  # formats added after the reused release, exported now from its weights
-        if args.reuse_assets_from:
-            for path in onnx:
-                old = ASSET_DIR / path.name
-                if not old.exists():  # a format added after that release: export_onnx builds it
-                    fresh.append(path.name)
-                    continue
-                if args.out:
-                    shutil.copyfile(old, path)
-                else:
-                    path.hardlink_to(old)
-        export_onnx(inputs["weights"], stem, inputs["head"], reuse=bool(args.reuse_assets_from), gate=True, scratch=stage)
+        export_onnx(inputs["weights"], stem, inputs["head"], gate=True, scratch=stage)
         checksums = {path: digest(path) for path in sorted([*inputs.values(), *onnx])}
         for path, checksum in checksums.items():
             target = assets / path.name
@@ -268,8 +258,7 @@ def main() -> None:
 
         notes = output / "notes.md"
         if not args.publish or not notes.exists():
-            added = f" and adds {', '.join(f'`{name}`' for name in fresh)}, exported now from the same weights" if fresh else ""
-            changes = (f"The release reuses the `{asset_version}` files under their original names{added}."
+            changes = (f"The release reuses the `{asset_version}` inputs under their original names and exports the ONNX encoders from them as `{args.version}`."
                        if args.reuse_assets_from else f"The release bundles the `{args.version}` inputs and quantized ONNX exports.")
             names = "\n".join(f"- `{path.name}`" for path in checksums)
             (stage / notes.name).write_text(

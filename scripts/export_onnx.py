@@ -1,15 +1,16 @@
-"""Exports CQT-ResNet-P weights to the release's quantized ONNX encoders (input `cqt` [1,1,144,200] -> `embedding` [1,128]).
+"""Exports CQT-ResNet-P weights to the release's quantized ONNX encoders (input `cqt` [N,1,144,200] -> `embedding` [N,128]).
 
   .venv/bin/python scripts/export_onnx.py artifacts/cycle3/neg.pt artifacts/release/cqt_resnet_p_db_only_8s_v0.6.0
 
 writes `<stem>_int8.onnx` (signed QInt8 weights, the v0.5.0 asset's recipe) and `<stem>_uint8.onnx` (QUInt8 weights, for
 runtimes whose ConvInteger takes only uint8) from an FP32 export at opset 18 through onnxruntime dynamic quantization,
 and `<stem>_fp16.onnx` (float16 weights and compute, float32 input and outputs) from the same export.
+The batch axis N is dynamic. The parity gate runs 32 random probes as one batch.
 Prints PT-vs-quantized cosine on random CQT input and 1-thread CPU latency for each. Build the input with
 `live_caught.frontend.encoder_windows`.
 
 With a third argument, a singing-head checkpoint, it also writes `<stem>_singing_uint8.onnx`: the same encoder plus
-the head, outputs `embedding` [1,128] and `singing` [1] (P(singing)) from one forward pass, and its float16 twin
+the head, outputs `embedding` [N,128] and `singing` [N] (P(singing)) from one forward pass, and its float16 twin
 `<stem>_singing_fp16.onnx`.
 """
 from __future__ import annotations
@@ -53,7 +54,7 @@ class EncoderWithSinging(torch.nn.Module):
 
 def export_onnx(
     weights: Path, stem: Path, singing_head: Path | None = None, *,
-    reuse: bool = False, gate: bool = False, benchmark: bool = False, scratch: Path | None = None,
+    gate: bool = False, benchmark: bool = False, scratch: Path | None = None,
 ) -> None:
     sd = torch.load(weights, map_location="cpu", weights_only=True)
     model = CQTResNetPrecision(base_c=sd["stem.0.weight"].shape[0]).eval()
@@ -75,21 +76,21 @@ def export_onnx(
         for module, outputs, exports in variants:
             fp32 = Path(td) / f"{outputs[-1]}.onnx"
             outs = [stem.with_name(f"{stem.name}_{suffix}.onnx") for suffix, _ in exports]
-            # With reuse, only files missing from the reused release (a format added since) are exported.
-            if not (reuse and all(out.exists() for out in outs)):
-                torch.onnx.export(module, x, fp32, input_names=["cqt"], output_names=outputs,
-                                  opset_version=18, dynamo=False)
+            torch.onnx.export(module, x, fp32, input_names=["cqt"], output_names=outputs, opset_version=18,
+                              dynamo=False, dynamic_axes={name: {0: "batch"} for name in ["cqt", *outputs]})
             refs = [module(xi) for xi in probes]
+            stacked = torch.cat(probes).numpy()
             for (suffix, weight_type), out in zip(exports, outs):
-                if not (reuse and out.exists()):
-                    if weight_type is FP16:
-                        onnx.save(convert_float_to_float16(onnx.load(fp32), keep_io_types=True), out)
-                    else:
-                        quantize_dynamic(fp32, out, weight_type=weight_type)
+                if weight_type is FP16:
+                    onnx.save(convert_float_to_float16(onnx.load(fp32), keep_io_types=True), out)
+                else:
+                    quantize_dynamic(fp32, out, weight_type=weight_type)
                 sess = ort.InferenceSession(str(out), options, providers=["CPUExecutionProvider"])
+                # All probes run as one batch; row i must match probe i alone in PyTorch.
+                rows = sess.run(None, {"cqt": stacked})
                 cos, dp = [], []
-                for xi, ref in zip(probes, refs):
-                    got = sess.run(None, {"cqt": xi.numpy()})
+                for i, ref in enumerate(refs):
+                    got = [o[i:i + 1] for o in rows]
                     ref_e = (ref[0] if isinstance(ref, tuple) else ref).numpy()[0]
                     got_e = got[0][0]
                     cos.append(float(ref_e @ got_e / (np.linalg.norm(ref_e) * np.linalg.norm(got_e))))

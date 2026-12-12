@@ -92,13 +92,14 @@ uv run python scripts/export_http_db.py --from-release latest --output-dir site 
 - `.github/workflows/deploy-db-pages.yml` exports a GitHub Release `.lcvdb.npz`, builds `web/`, and deploys both to GitHub Pages (enable **Settings → Pages → Source: GitHub Actions**). It triggers on a published release, but the `github-pages` environment protection rejects a run on a tag ref, so deploy from `main` with `gh workflow run deploy-db-pages.yml --ref main -f release_tag=<tag>`.
 - With compression enabled by default, `v0.4.0`'s 627-song DB shrinks from `58.49 MB` (`.lcvdb.npz`) to **`14.30 MB`** (`1.4%` of GitHub Pages' 1 GB limit), fitting up to **~44,000 songs** directly on GitHub Pages. Beyond 1 GB, pass `--stage1-origin` / `--stage2-origin` (with `--omit-remote-packs`) to keep `manifest.json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.
 
-## Release Assets (`v0.6.0`)
-Download from GitHub Releases:
-- `cqt_resnet_p_db_only_8s_v0.6.0_int8.onnx` — `1.38 MB` INT8 ONNX encoder (same graph as `v0.5.0`; `scripts/export_onnx.py`)
-- `cqt_resnet_p_db_only_8s_v0.6.0_uint8.onnx` — `1.38 MB` QUInt8 ONNX encoder (`9.19 ms` vs `39.4 ms` for INT8 on the same CPU thread)
-- `cqt_resnet_p_db_only_8s_v0.6.0_singing_uint8.onnx` — `1.40 MB` QUInt8 ONNX encoder plus singing head: outputs `embedding` `[1, 128]` and `singing` `[1]` (P(singing)) from one pass. On 296 real windows it agrees with the PyTorch head at `p > 0.5` on `98.6%` (max `|ΔP|` `0.061`).
-  - `scripts/export_onnx.py <weights.pt> <stem>` writes `<stem>_int8.onnx` (QInt8 weights) and `<stem>_uint8.onnx` (QUInt8 weights); cosine to PyTorch is `0.99978` and `0.99977`. `scripts/export_onnx.py <weights.pt> <stem> <singing_head.pt>` also writes `<stem>_singing_uint8.onnx`.
-  - Input `cqt` `[1, 1, 144, 200]` comes from `live_caught.frontend.encoder_windows(pcm_16k)`, which turns 16 kHz mono PCM into z-scored 8 s log-CQT windows every 2 s. `frontend.py` needs only numpy.
+## Release Assets (`v0.7.2`)
+Download from GitHub Releases. The ONNX encoders are exported from the `v0.6.0` weights and take a dynamic batch `N`:
+- `cqt_resnet_p_db_only_8s_v0.7.2_int8.onnx` — `1.38 MB` INT8 ONNX encoder (`scripts/export_onnx.py`)
+- `cqt_resnet_p_db_only_8s_v0.7.2_uint8.onnx` — `1.38 MB` QUInt8 ONNX encoder (`9.05 ms` vs `37.9 ms` for INT8 per window on the same CPU thread)
+- `cqt_resnet_p_db_only_8s_v0.7.2_fp16.onnx` — `2.67 MB` float16 ONNX encoder with float32 input and output
+- `cqt_resnet_p_db_only_8s_v0.7.2_singing_uint8.onnx` and `_singing_fp16.onnx` — `1.40 MB` / `2.72 MB` ONNX encoder plus singing head: outputs `embedding` `[N, 128]` and `singing` `[N]` (P(singing)) from one pass. On 296 real windows the `v0.6.0` QUInt8 export agrees with the PyTorch head at `p > 0.5` on `98.6%` (max `|ΔP|` `0.061`).
+  - `scripts/export_onnx.py <weights.pt> <stem>` writes `<stem>_int8.onnx`, `<stem>_uint8.onnx` and `<stem>_fp16.onnx`; on 32 random probes run as one batch, cosine to PyTorch is at least `0.99971` (INT8, QUInt8) and `1.00000` (float16). `scripts/export_onnx.py <weights.pt> <stem> <singing_head.pt>` also writes `<stem>_singing_uint8.onnx` and `<stem>_singing_fp16.onnx`.
+  - Input `cqt` `[N, 1, 144, 200]` comes from `live_caught.frontend.encoder_windows(pcm_16k)`, which turns 16 kHz mono PCM into z-scored 8 s log-CQT windows every 2 s. `frontend.py` needs only numpy.
 - `cqt_resnet_p_db_only_8s_v0.6.0.pt` — `5.36 MB` PyTorch FP32 weights
 - `singing_head_v0.6.0.pt` — `0.10 MB` singing / not-singing head on the encoder's pre-head features
 - `live_caught_music_db_v0.6.0.lcvdb.npz` — `70.37 MB` Music Vector DB (`912` songs, `1,376` `Original + Karaoke MR` sources)
@@ -112,7 +113,7 @@ From the repository root, use a CUDA-capable PyTorch environment with the record
 uv run python scripts/release.py v0.8.0 --weights encoder.pt --head head.pt --db db.lcvdb.npz --works works.jsonl --artists artists.jsonl
 ```
 
-The build writes the versioned assets to `artifacts/release/`, updates the site timelines and eval tables, and puts `SHA256SUMS` and `notes.md` in `data/release_build/v0.8.0/`. Add `--out data/release_build/test` to preview all outputs in that directory. For a pipeline-only release, `--reuse-assets-from v0.6.0` uses the existing assets under their original filenames. Pass `--merges merge_map.json` if the reviewed labels need a work ID remap.
+The build writes the versioned assets to `artifacts/release/`, updates the site timelines and eval tables, and puts `SHA256SUMS` and `notes.md` in `data/release_build/v0.8.0/`. Add `--out data/release_build/test` to preview all outputs in that directory. For a pipeline-only release, `--reuse-assets-from v0.6.0` uses the existing inputs (weights, head, DB, catalog) under their original filenames and exports the ONNX encoders from them under the new version. Pass `--merges merge_map.json` if the reviewed labels need a work ID remap.
 
 Commit the site and README updates before repeating the build with `--publish` on a clean `main`. That option pushes `main`, creates the GitHub release, and dispatches the Pages deploy from `main`.
 

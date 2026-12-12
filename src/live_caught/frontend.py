@@ -1,11 +1,11 @@
 """Fast 16 kHz STFT -> log-frequency (pseudo-CQT) and chroma frontend.
 
 Numpy only, so this file can be copied into another project as is. To feed the released encoder
-(`cqt_resnet_p_db_only_8s_<version>_int8.onnx`, input `cqt` [1, 1, 144, 200]):
+(`cqt_resnet_p_db_only_8s_<version>_int8.onnx`, input `cqt` [N, 1, 144, 200] with a dynamic batch N):
 
     pcm = ...                                  # float32 mono PCM at 16 kHz
     windows, offsets_s = encoder_windows(pcm)  # (N, 1, 144, 200), (N,)
-    emb = [sess.run(None, {"cqt": w[None]})[0][0] for w in windows]
+    emb = sess.run(None, {"cqt": windows})[0]  # (N, 128)
 """
 
 from __future__ import annotations
