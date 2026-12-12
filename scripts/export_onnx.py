@@ -3,12 +3,14 @@
   .venv/bin/python scripts/export_onnx.py artifacts/cycle3/neg.pt artifacts/release/cqt_resnet_p_db_only_8s_v0.6.0
 
 writes `<stem>_int8.onnx` (signed QInt8 weights, the v0.5.0 asset's recipe) and `<stem>_uint8.onnx` (QUInt8 weights, for
-runtimes whose ConvInteger takes only uint8). Both are an FP32 export at opset 18, then onnxruntime dynamic quantization.
+runtimes whose ConvInteger takes only uint8) from an FP32 export at opset 18 through onnxruntime dynamic quantization,
+and `<stem>_fp16.onnx` (float16 weights and compute, float32 input and outputs) from the same export.
 Prints PT-vs-quantized cosine on random CQT input and 1-thread CPU latency for each. Build the input with
 `live_caught.frontend.encoder_windows`.
 
 With a third argument, a singing-head checkpoint, it also writes `<stem>_singing_uint8.onnx`: the same encoder plus
-the head, outputs `embedding` [1,128] and `singing` [1] (P(singing)) from one forward pass.
+the head, outputs `embedding` [1,128] and `singing` [1] (P(singing)) from one forward pass, and its float16 twin
+`<stem>_singing_fp16.onnx`.
 """
 from __future__ import annotations
 
@@ -19,19 +21,22 @@ import time
 from pathlib import Path
 
 import numpy as np
+import onnx
 import onnxruntime as ort
 import torch
 import torch.nn.functional as F
 from onnxruntime.quantization import QuantType, quantize_dynamic
+from onnxruntime.transformers.float16 import convert_float_to_float16
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from live_caught.models import CQTResNetPrecision  # noqa: E402
 from live_caught.singing import SingingHead  # noqa: E402
 
-ENCODER_EXPORTS = (("int8", QuantType.QInt8), ("uint8", QuantType.QUInt8))
-SINGING_SUFFIX = "singing_uint8"
-RELEASE_SUFFIXES = (*[suffix for suffix, _ in ENCODER_EXPORTS], SINGING_SUFFIX)
+FP16 = None  # weight type marker: float16 conversion instead of quantization
+ENCODER_EXPORTS = (("int8", QuantType.QInt8), ("uint8", QuantType.QUInt8), ("fp16", FP16))
+SINGING_EXPORTS = (("singing_uint8", QuantType.QUInt8), ("singing_fp16", FP16))
+RELEASE_SUFFIXES = tuple(suffix for suffix, _ in (*ENCODER_EXPORTS, *SINGING_EXPORTS))
 
 
 class EncoderWithSinging(torch.nn.Module):
@@ -64,19 +69,23 @@ def export_onnx(
         variants = [(model, ["embedding"], ENCODER_EXPORTS)]
         if singing_head is not None:
             both = EncoderWithSinging(model, SingingHead(singing_head).net).eval()
-            variants.append((both, ["embedding", "singing"], ((SINGING_SUFFIX, QuantType.QUInt8),)))
+            variants.append((both, ["embedding", "singing"], SINGING_EXPORTS))
 
         failures = []
         for module, outputs, exports in variants:
             fp32 = Path(td) / f"{outputs[-1]}.onnx"
-            if not reuse:
+            outs = [stem.with_name(f"{stem.name}_{suffix}.onnx") for suffix, _ in exports]
+            # With reuse, only files missing from the reused release (a format added since) are exported.
+            if not (reuse and all(out.exists() for out in outs)):
                 torch.onnx.export(module, x, fp32, input_names=["cqt"], output_names=outputs,
                                   opset_version=18, dynamo=False)
             refs = [module(xi) for xi in probes]
-            for suffix, weight_type in exports:
-                out = stem.with_name(f"{stem.name}_{suffix}.onnx")
-                if not reuse:
-                    quantize_dynamic(fp32, out, weight_type=weight_type)
+            for (suffix, weight_type), out in zip(exports, outs):
+                if not (reuse and out.exists()):
+                    if weight_type is FP16:
+                        onnx.save(convert_float_to_float16(onnx.load(fp32), keep_io_types=True), out)
+                    else:
+                        quantize_dynamic(fp32, out, weight_type=weight_type)
                 sess = ort.InferenceSession(str(out), options, providers=["CPUExecutionProvider"])
                 cos, dp = [], []
                 for xi, ref in zip(probes, refs):
@@ -113,8 +122,8 @@ def export_onnx(
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("weights", type=Path)
-    ap.add_argument("stem", type=Path, help="output path without the _int8.onnx / _uint8.onnx suffix")
-    ap.add_argument("singing_head", type=Path, nargs="?", help="also write <stem>_singing_uint8.onnx with this head")
+    ap.add_argument("stem", type=Path, help="output path without the _int8.onnx / _uint8.onnx / _fp16.onnx suffix")
+    ap.add_argument("singing_head", type=Path, nargs="?", help="also write <stem>_singing_uint8.onnx and _singing_fp16.onnx with this head")
     a = ap.parse_args()
     export_onnx(a.weights, a.stem, a.singing_head, benchmark=True)
 

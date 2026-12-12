@@ -189,9 +189,13 @@ def main() -> None:
 
         stem = stage / ENCODER.format(asset_version)
         onnx = [stage / f"{stem.name}_{suffix}.onnx" for suffix in RELEASE_SUFFIXES]
+        fresh = []  # formats added after the reused release, exported now from its weights
         if args.reuse_assets_from:
             for path in onnx:
                 old = ASSET_DIR / path.name
+                if not old.exists():  # a format added after that release: export_onnx builds it
+                    fresh.append(path.name)
+                    continue
                 if args.out:
                     shutil.copyfile(old, path)
                 else:
@@ -264,7 +268,8 @@ def main() -> None:
 
         notes = output / "notes.md"
         if not args.publish or not notes.exists():
-            changes = (f"The release reuses the `{asset_version}` files under their original names."
+            added = f" and adds {', '.join(f'`{name}`' for name in fresh)}, exported now from the same weights" if fresh else ""
+            changes = (f"The release reuses the `{asset_version}` files under their original names{added}."
                        if args.reuse_assets_from else f"The release bundles the `{args.version}` inputs and quantized ONNX exports.")
             names = "\n".join(f"- `{path.name}`" for path in checksums)
             (stage / notes.name).write_text(
