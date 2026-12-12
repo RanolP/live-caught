@@ -7,9 +7,13 @@ Evaluates continuous live-stream song detection on first-class boundary metrics:
   - Start-time MAE, Median AE, Signed Bias, and Within ±3s / ±5s / ±10s
   - Optional End-time MAE & Segment IoU (when GT end times are available)
 
+--pred is the raw timeline JSON scripts/build_demo_timelines_fast.py writes to its --out directory (or
+data/tuning_cache/<video_id>/timeline.json); the exported web/public/timelines/*.json carry no segments.
+Segments carry song_id/start_s/end_s/confidence; titles come from the --works catalog.
+
 Usage:
   uv run python benchmarks/bench_stream_timing.py \
-      --pred artifacts/demo/timeline_data.json \
+      --pred data/tuning_cache/<ID>/timeline.json \
       --gt-jsonl data/vod_timelines.jsonl \
       --video-id <ID> --slice-start-s 9207 --slice-end-s 12807
 """
@@ -20,6 +24,7 @@ import argparse
 import json
 from pathlib import Path
 
+from live_caught.catalog import SongCatalog
 from live_caught.tracking import (
     GroundTruthSegment,
     SongSegment,
@@ -61,30 +66,37 @@ def load_gt_from_jsonl(
     return [gt_by_time[k] for k in sorted(gt_by_time)]
 
 
-def load_pred_from_timeline(path: Path) -> tuple[list[SongSegment], float]:
+def load_pred_from_timeline(path: Path, cat: SongCatalog, key: str = "segments") -> tuple[list[SongSegment], float]:
+    """Segments of a release timeline JSON as SongSegments; confidence stands in for score_mean."""
     data = json.loads(path.read_text(encoding="utf-8"))
+    if key not in data:
+        raise SystemExit(f"{path} has no '{key}' (an exported site timeline? pass the raw build output)")
     segs = [
         SongSegment(
             song_id=s["song_id"],
-            title=s["title"],
-            artist=s.get("artist"),
+            title=cat.title_of(s["song_id"]),
+            artist=cat.artist_of(s["song_id"]),
             start_s=float(s["start_s"]),
             end_s=float(s["end_s"]),
-            duration_s=float(s["duration_s"]),
-            peak_z_max=float(s.get("peak_z_max", 0.0)),
-            score_mean=float(s.get("score_mean", 0.0)),
-            semitone=int(s.get("semitone", 0)),
-            hits=int(s.get("hits", 0)),
-            take=int(s.get("take", 1)),
+            duration_s=float(s["end_s"]) - float(s["start_s"]),
+            peak_z_max=0.0,
+            score_mean=float(s.get("confidence", 0.0)),
+            semitone=0,
+            hits=0,
         )
-        for s in data["segments"]
+        for s in data[key]
     ]
-    return segs, float(data["duration_s"])
+    steps = data.get("steps") or []
+    dur = float(data.get("duration_s") or 0) or (steps[-1]["t"] + float(data.get("hop_s", 2.0)) if steps else 0.0)
+    return segs, dur
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Evaluate streaming song boundary timing accuracy.")
-    ap.add_argument("--pred", type=Path, required=True, help="Predicted timeline_data.json path")
+    ap.add_argument("--pred", type=Path, required=True, help="Release timeline JSON (scripts/build_demo_timelines_fast.py)")
+    ap.add_argument("--key", choices=("segments", "segments_refined"), default="segments", help="which segment list to score")
+    ap.add_argument("--works", type=Path, default=Path("catalog/works.jsonl"),
+                    help="catalog for segment titles")
     ap.add_argument("--gt-jsonl", type=Path, required=True, help="Ground-truth JSONL with video_id/start_s/song_title")
     ap.add_argument("--video-id", type=str, required=True, help="Video ID to filter in GT JSONL")
     ap.add_argument("--slice-start-s", type=float, default=0.0, help="Slice start offset in original VOD (seconds)")
@@ -92,7 +104,7 @@ def main() -> None:
     args = ap.parse_args()
 
     gt = load_gt_from_jsonl(args.gt_jsonl, args.video_id, args.slice_start_s, args.slice_end_s)
-    pred, dur_s = load_pred_from_timeline(args.pred)
+    pred, dur_s = load_pred_from_timeline(args.pred, SongCatalog.load(args.works), args.key)
     m = evaluate_boundary_timing(gt, pred, stream_duration_s=dur_s)
 
     print(f"=== Streaming Boundary Timing Report ({dur_s/60:.1f} min) ===")

@@ -32,17 +32,15 @@ import subprocess
 import sys
 import time
 import traceback
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 
 from .. import range_eval as R
-from .. import signals as _sig
-from .. import tracking
-from ..signals import AlignmentScore, MultiSignalTrack
-from ..tracking import Stage3StreamTracker, StreamTrackerConfig, finalize_stream_segments
+
+from ..stream_replay import CTX, HOP_S, PIPELINE_OVERRIDES, TrackDB, VodTables, replay
+from ..tracking import StreamTrackerConfig
 
 ROOT = Path(__file__).resolve().parents[3]
 # LIVE_CAUGHT_TUNING_{DB,WORKS,CACHE} point a tuning session at a DB build other than the release.
@@ -53,13 +51,7 @@ RELEASE_DB_PATH = ROOT / "artifacts" / "release" / "live_caught_music_db_v0.5.0.
 DB_PATH = Path(os.environ.get("LIVE_CAUGHT_TUNING_DB") or RELEASE_DB_PATH)
 WORKS_PATH = Path(os.environ.get("LIVE_CAUGHT_TUNING_WORKS") or ROOT / "artifacts" / "release" / "catalog_works_v0.5.0.jsonl")
 
-FPS = 25.0
-HOP_S = 2.0
-HOP_F = 50
-CTX = {8: 1, 16: 5, 24: 9}  # window seconds -> Stage-1 shingles voted
 CACHE_VERSION = 1
-# The production timelines (build_demo_timelines_fast.py) run the tracker with these overrides.
-PIPELINE_OVERRIDES = {"max_miss_streak": 8}
 MIN_STATE_S = 10.0
 _RUN_ID = re.compile(r"^[0-9]{8}-[0-9]{6}-[0-9a-f]{6}$")
 
@@ -107,98 +99,6 @@ def make_config(params: dict | None) -> tuple[StreamTrackerConfig, dict]:
     return cfg, diff
 
 
-# --------------------------------------------------------------------------- shared tracker loop
-
-
-@dataclass(frozen=True)
-class KeyedQ(MultiSignalTrack):
-    """Query signal that carries its (step, ctx) so recorded alignments can be looked up."""
-
-    key: tuple | None = None
-
-
-class TrackDB:
-    """Memoising proxy over ExternalVectorDB.get_stage2_track that remembers which aid each track object is."""
-
-    def __init__(self, db) -> None:
-        self._db = db
-        self._tracks: dict[int, MultiSignalTrack | None] = {}
-        self.aid_of: dict[int, int] = {}
-
-    def get_stage2_track(self, aid: int):
-        aid = int(aid)
-        if aid not in self._tracks:
-            t = self._db.get_stage2_track(aid)
-            self._tracks[aid] = t
-            if t is not None:
-                self.aid_of[id(t)] = aid
-        return self._tracks[aid]
-
-    def __getattr__(self, name):
-        return getattr(self._db, name)
-
-
-def track_vod(
-    n: int,
-    get_q: Callable[[int, int], KeyedQ],
-    get_cands: Callable[[int, int], list],
-    db,
-    uuid_to_aids: dict,
-    cat,
-    cfg: StreamTrackerConfig,
-    before_step: Callable | None = None,
-    after_step: Callable | None = None,
-    before_finalize: Callable | None = None,
-    with_k: bool = True,
-) -> dict:
-    """The tracker loop of build_demo_timelines_fast.py (3 contexts, pick 8/16/24, live labels, finalize).
-
-    Returns {"segments", "steps", "live"} in the timeline JSON format (steps without p)."""
-    trackers = {c: Stage3StreamTracker(db, uuid_to_aids, cat, cfg) for c in CTX}
-    chosen, steps, live = [], [], []
-    for i in range(n):
-        t_start = i * HOP_S
-        work = {c: (get_q(i, c), get_cands(i, c)) for c in CTX}
-        if before_step is not None:
-            before_step(i, t_start, trackers, work)
-        res = {}
-        for c in CTX:
-            q_sig, cands = work[c]
-            obs = trackers[c].step(t_start, t_start + c, q_sig, cands)
-            res[c] = (obs, cands, trackers[c].active_song is not None and obs.tracked)
-        if after_step is not None:
-            after_step(i)
-        pick = next((c for c in (8, 16, 24) if res[c][2]), None)
-        c_use = pick or 24
-        obs, cands, locked = res[c_use]
-        chosen.append(obs)
-        act = trackers[c_use].active_song
-        live.append({"t": round(t_start + c_use, 1), "s": act["song_id"] if (locked and act is not None) else None})
-        st = {"t": i * HOP_S, "c": c_use, "n": not locked}
-        if with_k:
-            best: dict[str, float] = {}
-            for u, _, _, s1v in cands:
-                best[u] = max(best.get(u, -1e9), float(s1v))
-            top = sorted(best.items(), key=lambda kv: kv[1], reverse=True)[:5]
-            st["k"] = [{"s": u, "v": round(v, 3)} for u, v in top]
-        steps.append(st)
-    if before_finalize is not None:
-        before_finalize()
-    # same windows as finalize(full_cqt=..., ctx_s=16): obs.start_s = 2 i exactly
-    segs = finalize_stream_segments(
-        chosen, db, uuid_to_aids, cat, get_window_signal=lambda t_s: get_q(int(round(t_s / HOP_S)), 16), config=cfg
-    )
-    return {
-        "segments": [
-            {"start_s": round(s.start_s, 1), "end_s": round(s.end_s, 1), "song_id": s.song_id,
-             "confidence": round(float(s.score_mean), 3)}
-            for s in segs
-        ],
-        "steps": steps,
-        "live": live,
-    }
-
-
 # --------------------------------------------------------------------------- cache
 
 
@@ -210,136 +110,21 @@ def sha256_file(p: Path) -> str:
     return h.hexdigest()
 
 
-class CacheWriter:
-    """Used by scripts/build_tuning_cache.py while it runs the production loop."""
+class VodCache(VodTables):
+    """A tuning cache directory loaded into stream_replay.VodTables (+ meta and p)."""
 
-    def __init__(self, out: Path, n: int) -> None:
-        self.out = out
-        out.mkdir(parents=True, exist_ok=True)
-        self.n = n
-        self.q = {}
-        for c in CTX:
-            T = int(c * FPS) // 5
-            self.q[c] = {
-                "bass": np.lib.format.open_memmap(out / f"q{c}_bass.npy", "w+", np.float32, (n, T, 12)),
-                "dlnco": np.lib.format.open_memmap(out / f"q{c}_dlnco.npy", "w+", np.float32, (n, T, 12)),
-                "onset": np.lib.format.open_memmap(out / f"q{c}_onset.npy", "w+", np.float32, (n, T, 4)),
-                "len": np.zeros(n, np.int32),
-            }
-        self.cands: list[tuple] = []  # (i, c, uuid, aid, off, s1)
-        self.align: list[tuple] = []  # (i, c, aid, coarse|nan, radius, comb, pz, off, semi, bass, dlnco, onset)
-
-    def put_q(self, i: int, c: int, sig: MultiSignalTrack) -> None:
-        q = self.q[c]
-        L = len(sig.bass_chroma)
-        q["bass"][i, :L] = sig.bass_chroma
-        q["dlnco"][i, :L] = sig.dlnco
-        q["onset"][i, :L] = sig.onset_flux
-        q["len"][i] = L
-
-    def put_cands(self, i: int, c: int, cands: list) -> None:
-        for u, aid, off, s1 in cands:
-            self.cands.append((i, c, u, int(aid), float(off), float(s1)))
-
-    def put_align(self, i: int, c: int, aid: int, coarse, radius: float, a: AlignmentScore) -> None:
-        self.align.append((i, c, aid, np.nan if coarse is None else float(coarse), float(radius),
-                           a.combined_score, a.peak_zscore, a.best_offset_s, a.best_semitone,
-                           a.bass_corr, a.dlnco_corr, a.onset_corr))
-
-    def finish(self, meta: dict, timeline: dict) -> None:
-        for c, q in self.q.items():
-            for k in ("bass", "dlnco", "onset"):
-                q[k].flush()
-            np.save(self.out / f"q{c}_len.npy", q["len"])
-        uu = sorted({x[2] for x in self.cands})
-        ui = {u: j for j, u in enumerate(uu)}
-        cd = self.cands
-        np.savez(
-            self.out / "cands.npz",
-            uuids=np.array(uu),
-            i=np.array([x[0] for x in cd], np.int32), c=np.array([x[1] for x in cd], np.int8),
-            u=np.array([ui[x[2]] for x in cd], np.int32), aid=np.array([x[3] for x in cd], np.int32),
-            off=np.array([x[4] for x in cd], np.float64), s1=np.array([x[5] for x in cd], np.float64),
-        )
-        al = np.array(self.align, dtype=np.float64).reshape(-1, 12)
-        np.savez(
-            self.out / "align.npz",
-            i=al[:, 0].astype(np.int32), c=al[:, 1].astype(np.int8), aid=al[:, 2].astype(np.int32),
-            coarse=al[:, 3], radius=al[:, 4], score=al[:, 5:8], semi=al[:, 8].astype(np.int8), corr=al[:, 9:12],
-        )
-        (self.out / "timeline.json").write_text(json.dumps(timeline, ensure_ascii=False, separators=(",", ":")),
-                                                encoding="utf-8")
-        meta = dict(meta, version=CACHE_VERSION, n=self.n, n_align=len(self.align), n_cands=len(self.cands))
-        # meta.json last: its presence marks a complete cache
-        (self.out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-
-
-class VodCache:
     def __init__(self, d: Path) -> None:
         self.dir = d
         self.meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         if self.meta.get("version") != CACHE_VERSION:
             raise ValueError(f"{d}: cache version {self.meta.get('version')} != {CACHE_VERSION}; rebuild it")
-        self.n = int(self.meta["n"])
         self.p = np.load(d / "p.npy")
-        self.q = {
+        q = {
             c: {k: np.load(d / f"q{c}_{k}.npy", mmap_mode="r") for k in ("bass", "dlnco", "onset")}
             | {"len": np.load(d / f"q{c}_len.npy")}
             for c in CTX
         }
-        z = np.load(d / "cands.npz")
-        uu = z["uuids"].tolist()
-        self.cands: dict[tuple[int, int], list] = {}
-        for i, c, u, aid, off, s1 in zip(z["i"].tolist(), z["c"].tolist(), z["u"].tolist(), z["aid"].tolist(),
-                                          z["off"].tolist(), z["s1"].tolist()):
-            self.cands.setdefault((i, c), []).append((uu[u], aid, off, s1))
-        a = np.load(d / "align.npz")
-        self.align: dict[tuple, AlignmentScore] = {}
-        sc, cr = a["score"].tolist(), a["corr"].tolist()
-        for j, (i, c, aid, co, rad, semi) in enumerate(zip(a["i"].tolist(), a["c"].tolist(), a["aid"].tolist(),
-                                                          a["coarse"].tolist(), a["radius"].tolist(),
-                                                          a["semi"].tolist())):
-            comb, pz, off = sc[j]
-            b, dl, on = cr[j]
-            self.align[(i, c, aid, None if co != co else co, rad)] = AlignmentScore(
-                combined_score=comb, peak_zscore=pz, raw_corr=comb, best_offset_s=off, best_semitone=semi,
-                bass_corr=b, cens_corr=0.0, dlnco_corr=dl, onset_corr=on)
-
-    def get_q(self, i: int, c: int) -> KeyedQ:
-        q = self.q[c]
-        L = int(q["len"][i])
-        b = q["bass"][i, :L]
-        return KeyedQ(bass_chroma=b, cens_chroma=b, dlnco=q["dlnco"][i, :L], onset_flux=q["onset"][i, :L],
-                      fps=5.0, key=(i, c))
-
-    def get_cands(self, i: int, c: int) -> list:
-        return list(self.cands.get((i, c), []))
-
-
-class ReplayAligner:
-    """Drop-in for tracking.align_multisignal_fft: recorded alignment if the key matches, else CPU."""
-
-    def __init__(self, table: dict, db: TrackDB) -> None:
-        self.table = table
-        self.db = db
-        self.enabled = True
-        self.hits = 0
-        self.misses = 0
-
-    def align(self, qry, ref, coarse_offset_s=None, search_radius_s=8.0, z_weights=(0.45, 0.35, 0.20)):
-        if self.enabled:
-            qk = getattr(qry, "key", None)
-            aid = self.db.aid_of.get(id(ref))
-            if qk is not None and aid is not None:
-                r = self.table.get((qk[0], qk[1], aid, coarse_offset_s, search_radius_s))
-                if r is not None:
-                    self.hits += 1
-                    return r
-        self.misses += 1
-        return _sig.align_multisignal_fft(
-            MultiSignalTrack(np.ascontiguousarray(qry.bass_chroma), qry.cens_chroma, np.ascontiguousarray(qry.dlnco),
-                             np.ascontiguousarray(qry.onset_flux), qry.fps),
-            ref, coarse_offset_s, search_radius_s, z_weights)
+        super().__init__(int(self.meta["n"]), q, dict(np.load(d / "cands.npz")), dict(np.load(d / "align.npz")))
 
 
 _DB_STATE: dict = {}
@@ -366,25 +151,16 @@ def replay_vod(cache_dir: Path, cfg: StreamTrackerConfig, db=None, cat=None, wit
         db, cat, _ = _load_db()
     tdb = TrackDB(db)
     uuid_to_aids = {u: list(a) for u, a in vc.meta["uuid_to_aids"].items()}
-    al = ReplayAligner(vc.align, tdb)
     t_load = time.perf_counter() - t0
-    prev = tracking.align_multisignal_fft
-    tracking.align_multisignal_fft = al.align  # trackers resolve this name at call time
-    try:
-        def _fin():
-            al.enabled = False  # production finalize ran on the CPU aligner (GPU cache already cleared)
-
-        tl = track_vod(vc.n, vc.get_q, vc.get_cands, tdb, uuid_to_aids, cat, cfg, before_finalize=_fin, with_k=with_k)
-    finally:
-        tracking.align_multisignal_fft = prev
+    tl, rs = replay(vc, tdb, uuid_to_aids, cat, cfg, with_k=with_k)
     for k, st in enumerate(tl["steps"]):
         st["p"] = round(float(vc.p[k]), 3)
     m = vc.meta
     out = {"video_id": m["video_id"], "duration_s": m.get("duration_s"), "hop_s": HOP_S, "model": m.get("model")}
     out |= tl
     out["cost"] = m.get("cost")  # cost of the production run the cache came from (replay cost is in stats)
-    stats = {"load_s": round(t_load, 2), "wall_s": round(time.perf_counter() - t0, 2), "align_hits": al.hits,
-             "align_misses": al.misses}
+    stats = {"load_s": round(t_load, 2), "wall_s": round(time.perf_counter() - t0, 2), "align_hits": rs["hits"],
+             "align_misses": rs["misses"]}
     return out, stats
 
 

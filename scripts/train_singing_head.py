@@ -122,7 +122,7 @@ def embed(X, bs=128):
     E, P = [], []
     for a in range(0, len(X), bs):
         s = X[a : a + bs].astype(np.float32)
-        s = (s - s.mean(axis=(1, 2), keepdims=True)) / (s.std(axis=(1, 2), keepdims=True) + 1e-4)  # as tracker's encode_all
+        s = (s - s.mean(axis=(1, 2), keepdims=True)) / (s.std(axis=(1, 2), keepdims=True) + 1e-4)  # as gpu_batch.encode_gpu
         x = torch.from_numpy(s[:, None]).cuda()
         with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
             h = model.time_pool(model.freq_pool(model.stages(model.stem(x))))

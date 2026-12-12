@@ -1,17 +1,17 @@
-"""Whole-VOD batched versions of the per-step GPU pipeline (CQT, Stage-1 vote, query signals, Stage-2 alignment).
+"""The one Stage-1 / query-signal / Stage-2 pipeline of the stream timeline build (whole VODs, batched on the GPU).
 
-`gpu_stage1.Stage1Cache` + `signals.extract_multisignal` + `gpu_align.GpuAligner` issue ~100 tiny kernels per tracker
-step, which keeps the GPU waiting on launches and syncs.  Here every quantity that does not depend on tracker state is
-computed for all steps of all VODs at once:
+Every quantity that does not depend on tracker state is computed for all steps of all VODs at once:
 
   log_cqt_gpu          log-CQT of a whole VOD                       = LogFreqFrontend.log_cqt(cmvn=False)
   encode_gpu           embeddings + P(singing) of every shingle     = encode_with_singing
-  Stage1Index          top-k rows and voted candidates per window   = Stage1Cache.candidates
+  Stage1Index          top-k rows and voted candidates per window   = retrieval.get_stage1_top_candidates (RawCos + CSLS)
   query_signals        (n, T5, 28) bass|dlnco|onset per context     = extract_multisignal
   RefBank.align        many (query, ref, lo, hi) alignments         = align_multisignal_fft
   resolve_active       the windows that do depend on tracker state (the locked song around its slope-1 prediction)
 
-The semantics are those of the functions on the right; only float rounding differs.
+The semantics are those of the functions on the right; only float rounding differs.  `prepare_vod` + `align_vods` +
+`vod_tables` chain them; `live_caught.stream_replay.replay` then runs the real CPU Stage3StreamTracker on the tables
+(scripts/build_demo_timelines_fast.py, scripts/build_tuning_cache.py).
 """
 
 from __future__ import annotations
@@ -22,8 +22,10 @@ from dataclasses import dataclass
 import numpy as np
 import torch
 
-from .gpu_stage1 import HUB_K, VOTE_K
+from . import signals as _sig
 
+VOTE_K = 15  # Stage-1 DB rows per shingle
+HUB_K = 20  # CSLS hubness neighbours
 QFPS = 5.0
 HOP5 = 10  # 2 s step in 5 fps frames
 TOP_K = 6
@@ -52,7 +54,7 @@ def log_cqt_gpu(fe, audio: torch.Tensor, chunk: int = 1 << 16) -> torch.Tensor:
 
 @torch.no_grad()
 def encode_gpu(model, head_net, cqt: torch.Tensor, hop_f: int = 50, win_f: int = 200, batch: int = 256):
-    """(n,128) embeddings and (n,) singing probability, both on the GPU; per-shingle CMVN as in the tracker.
+    """(n,128) embeddings and (n,) singing probability (None without `head_net`), both on the GPU; per-shingle CMVN.
 
     The CMVN runs where `cqt` lives.  The network runs in bf16, so a last-bit change of its input moves the embedding
     by up to ~2.5e-3; only a CPU `cqt` from LogFreqFrontend reproduces encode_with_singing bit for bit."""
@@ -70,10 +72,12 @@ def encode_gpu(model, head_net, cqt: torch.Tensor, hop_f: int = 50, win_f: int =
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
                 z = model(x)
             embs.append(z.float())
-            ps.append(torch.sigmoid(head_net(cap.pop().float())).squeeze(-1))
+            h = cap.pop()
+            if head_net is not None:
+                ps.append(torch.sigmoid(head_net(h.float())).squeeze(-1))
     finally:
         hk.remove()
-    return torch.cat(embs), torch.cat(ps)
+    return torch.cat(embs), (torch.cat(ps) if ps else None)
 
 
 # --------------------------------------------------------------------------- Stage-1
@@ -196,7 +200,7 @@ class Stage1Index:
 
     @torch.no_grad()
     def candidates(self, rows, M: int):
-        """sid (n, TOP_K; -1 = none), aid, offset_s, s1, as Stage1Cache.candidates(i, M, TOP_K) for every i."""
+        """sid (n, TOP_K; -1 = none), aid, offset_s, s1, the Stage-1 candidates of every step i."""
         n = len(rows[0][0])
         dev = self.E.device
         vr, vc = self._vote(rows[0], M), self._vote(rows[1], M)
@@ -277,6 +281,10 @@ def query_signals(cqt: torch.Tensor, n: int, ctx: tuple[int, ...] = (8, 16, 24))
         q = torch.cat([bass[t], dl5[t], fl5[t]], 2)
         q[:, 0, 12:24] = dl0
         q[:, 0, 24:] = fl0
+        if _sig.STAGE2_ZERO_MEAN:  # signals.stage2_view of the query: bass and dlnco zero-meaned per frame
+            for a in (slice(0, 12), slice(12, 24)):
+                x_ = q[..., a] - q[..., a].mean(-1, keepdim=True)
+                q[..., a] = x_ / (torch.linalg.vector_norm(x_, dim=-1, keepdim=True) + 1e-6)
         q *= ok[..., None]
         o = q[..., 24:]
         m = o.sum(1, keepdim=True) / ln[:, None, None]
@@ -300,7 +308,7 @@ def window_bounds(coarse_idx, rad: int, Tq, Tr):
 
 
 _FULL_NFFT = (512, 768, 1024, 1152, 1280, 1440, 1600, 1728, 2048, 2304, 2592, 3072, 4096, 6144, 8192, 12288, 16384)
-_WIN_NFFT = {8: 144, 16: 180, 24: 225}  # window lags (<= 101) + query frames - 1 fit without wrap-around
+_WIN_NFFT = {5: 128, 8: 144, 16: 180, 24: 225}  # window lags (<= 101) + query frames - 1 fit without wrap-around
 _WIN_LAGS = 101
 
 
@@ -315,6 +323,7 @@ class RefBank:
             t = get_track(a)
             if t is None:
                 continue
+            t = _sig.stage2_view(t)
             if t.fps != QFPS:
                 raise ValueError(f"arrangement {a}: Stage-2 track at {t.fps} fps, expected {QFPS}")
             x = np.concatenate([t.bass_chroma, t.dlnco, t.onset_flux], axis=1).astype(np.float32)
@@ -616,3 +625,111 @@ def resolve_active(data: dict[int, CtxData], tables: dict[int, dict], bank: RefB
                 ch.block = (i, pi, a, rw)
         rounds += 1
     return {k: ch.used for k, ch in chains.items()}, rounds
+
+
+# --------------------------------------------------------------------------- whole pipeline
+
+
+@torch.no_grad()
+def prepare_vod(s1: Stage1Index, cqt: torch.Tensor, emb: torch.Tensor, ctx: dict[int, int],
+                emb_by_ctx: dict[int, torch.Tensor] | None = None) -> dict[int, tuple]:
+    """{c: (Q, QL, sid, aid, off, s1)} of one VOD: query signals and Stage-1 candidates of every step and context.
+
+    `ctx` maps window seconds to Stage-1 shingles voted; a context listed in `emb_by_ctx` votes over those embeddings
+    (e.g. the 5 s fast-lock window) instead of `emb`.  Steps are the shingles of `emb`."""
+    n = len(emb)
+    emb_by_ctx = emb_by_ctx or {}
+    rows = {}
+    out = {}
+    q = query_signals(cqt, n, tuple(ctx))
+    for c, M in ctx.items():
+        e = emb_by_ctx.get(c, emb)[:n]
+        if len(e) != n:
+            raise ValueError(f"context {c}: {len(e)} embeddings for {n} steps")
+        key = c if c in emb_by_ctx else None
+        if key not in rows:
+            rows[key] = s1.rows(e)
+        out[c] = (*q[c], *s1.candidates(rows[key], M))
+    return out
+
+
+@torch.no_grad()
+def align_vods(vods: list[dict[int, tuple]], bank: RefBank, csr: tuple, cfg, hop_s: float = 2.0) -> dict:
+    """Stage-2 of every step of every VOD (outputs of `prepare_vod`, same contexts): candidate alignments, then the
+    locked-song alignments along each tracker's slope-1 path.  Returns host tables for `vod_tables`."""
+    ctxs = list(vods[0])
+    data, tables = {}, {}
+    for c in ctxs:
+        data[c] = CtxData(c, *(torch.cat(t) for t in zip(*(v[c] for v in vods))))
+    torch.cuda.empty_cache()
+    csr_t = [torch.as_tensor(a, device=bank.dev) for a in csr]
+    j0 = bank.stats["jobs"]
+    for c in ctxs:
+        tables[c] = align_candidates(data[c], bank, *csr_t, cfg.stage2_search_radius_s)
+    n_cand = bank.stats["jobs"] - j0
+    spans, lo = [], 0
+    for v in vods:
+        n = len(v[ctxs[0]][0])
+        spans.append((lo, n))
+        lo += n
+    used, rounds = resolve_active(data, tables, bank, spans, cfg, hop_s)
+    host = {c: {k: getattr(d, k).cpu().numpy() for k in ("sid", "aid", "off", "s1", "jq", "jaid", "jcoarse", "jres")}
+            for c, d in data.items()}
+    return {"host": host, "used": used, "spans": spans, "rounds": rounds, "n_cand_jobs": n_cand,
+            "n_locked_jobs": bank.stats["jobs"] - j0 - n_cand}
+
+
+def sid_csr(idx, uuid_to_aids: dict[str, list[int]]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(start, count, aids) per Stage-1 song index: the arrangements a candidate song is aligned against."""
+    per_sid = [uuid_to_aids.get(idx.idx_to_canonical_id.get(s), []) for s in range(int(idx.song_ids.max()) + 1)]
+    cnt = np.array([len(x) for x in per_sid], np.int64)
+    return np.cumsum(cnt) - cnt, cnt, np.array([x for y in per_sid for x in y], np.int64)
+
+
+def vod_tables(k: int, res: dict, names: np.ndarray, cfg) -> tuple[dict, dict]:
+    """cands and align columns of VOD k of `align_vods` (the stream_replay.VodTables / tuning cache format)."""
+    lo, n = res["spans"][k]
+    cd, al = [], []
+    for c, h in res["host"].items():
+        sid = h["sid"][lo : lo + n]
+        i, j = np.nonzero(sid >= 0)
+        cd.append((i, np.full(len(i), c), sid[i, j], h["aid"][lo + i, j], h["off"][lo + i, j], h["s1"][lo + i, j]))
+        a, b = np.searchsorted(h["jq"], [lo, lo + n])
+        al.append((h["jq"][a:b] - lo, np.full(b - a, c), h["jaid"][a:b], h["jcoarse"][a:b],
+                   np.full(b - a, cfg.stage2_search_radius_s), h["jres"][a:b]))
+        u = res["used"][(k, c)]
+        if u:
+            al.append((np.array([x[0] for x in u]), np.full(len(u), c), np.array([x[1] for x in u]), np.array([x[2] for x in u]),
+                       np.full(len(u), cfg.slope1_search_radius_s), np.array([x[3] for x in u])))
+    i, c, sid, aid, off, s1 = (np.concatenate(x) for x in zip(*cd))
+    uu, ui = np.unique(names[sid], return_inverse=True)
+    cands = {"uuids": uu, "i": i.astype(np.int32), "c": c.astype(np.int8), "u": ui.astype(np.int32), "aid": aid.astype(np.int32),
+             "off": off.astype(np.float64), "s1": s1.astype(np.float64)}
+    i, c, aid, co, rad, r = (np.concatenate(x) for x in zip(*al))
+    align = {"i": i.astype(np.int32), "c": c.astype(np.int8), "aid": aid.astype(np.int32), "coarse": co, "radius": rad,
+             "score": np.stack([r[:, 1], r[:, 0], r[:, 2] / QFPS], 1), "semi": r[:, 3].astype(np.int8), "corr": r[:, 4:7]}
+    return cands, align
+
+
+def song_arrangements(idx) -> dict[str, list[int]]:
+    """The arrangements of each song (canonical id -> arrangement ids) of a shingle index.  CPU only."""
+    uuid_to_aids: dict[str, list[int]] = {}
+    for s, ar in set(zip(idx.song_ids.tolist(), idx.arrangement_ids.tolist())):
+        uuid_to_aids.setdefault(idx.idx_to_canonical_id[s], []).append(ar)
+    return uuid_to_aids
+
+
+def ref_hubness(idx) -> np.ndarray:
+    """CSLS hubness of every DB shingle: mean of its top-20 cosine to a fixed 2000-shingle sample.  GPU."""
+    E = idx.embeddings
+    rng = np.random.default_rng(0)
+    sub = torch.from_numpy(E[rng.choice(len(E), 2000, replace=False)]).cuda()
+    Eg = torch.from_numpy(E).cuda()
+    return np.concatenate(
+        [torch.topk(Eg[i : i + 16384] @ sub.T, k=20, dim=1).values.mean(dim=1).cpu().numpy() for i in range(0, len(E), 16384)]
+    )
+
+
+def db_setup(idx) -> tuple[dict[str, list[int]], np.ndarray]:
+    """(song_arrangements, ref_hubness) of a shingle index."""
+    return song_arrangements(idx), ref_hubness(idx)
