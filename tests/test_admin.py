@@ -173,3 +173,13 @@ def test_research_endpoints_preserve_file_rows(root):
         assert dispatch(root, 'GET', '/api/' + name) == load(root / 'catalog' / (name + '.jsonl'))
         with pytest.raises(AdminError):
             dispatch(root, 'POST', '/api/' + name, {})
+
+
+def test_same_video_under_two_url_forms_is_one_source():
+    """youtu.be/X and watch?v=X hid duplicate works from the catalog check until 2026-12-28."""
+    from live_caught.admin.validate import validate
+    ids = ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222')
+    urls = ('https://youtu.be/dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+    works = [{'id': i, 'title': {'original': i}, 'artists': {}, 'sources': {'original': u}} for i, u in zip(ids, urls)]
+    errors, _ = validate(works, [])
+    assert any('url on several works' in e for e in errors)

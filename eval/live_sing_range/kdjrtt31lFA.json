@@ -154,11 +154,8 @@
       "index": 19,
       "title": "애상",
       "artist": "십센치",
-      "label": "Unknown Song",
-      "match": "unsure",
-      "candidates": [
-        "a63a9ddc-4a0b-4022-b560-2d33658829e1"
-      ]
+      "label": "a63a9ddc-4a0b-4022-b560-2d33658829e1",
+      "match": "matched"
     },
     {
       "index": 20,
@@ -545,9 +542,10 @@
     {
       "start": 6523.0,
       "end": 6741.0,
-      "label": "Unknown Song",
+      "label": "a63a9ddc-4a0b-4022-b560-2d33658829e1",
       "proposed_start": 6523.0,
-      "proposed_end": 6741.0
+      "proposed_end": 6741.0,
+      "setlist_index": 19
     },
     {
       "start": 6741.0,

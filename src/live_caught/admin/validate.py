@@ -4,6 +4,8 @@ import re
 import sys
 from pathlib import Path
 
+from ..dbbuild import source_key
+
 ROLES = {"vocal", "composer", "lyricist", "arranger", "feat"}
 # BCP 47 (practical subset): language[-script][-region][-variant...][-x-private]; "original" handled separately
 BCP47 = re.compile(r"^[a-z]{2,3}(-[A-Za-z]{4})?(-([A-Za-z]{2}|[0-9]{3}))?(-([A-Za-z0-9]{5,8}|[0-9][A-Za-z0-9]{3}))*(-x(-[A-Za-z0-9]{1,8})+)?$")
@@ -86,7 +88,7 @@ def validate(works, artists) -> tuple[list[str], list[str]]:
             if not isinstance(u, str) or not u:
                 errors.append(f"work {i}: source URL must be a non-empty string")
                 continue
-            url_owner[u].append(i)
+            url_owner[source_key(u) or u].append(i)  # youtu.be/X and watch?v=X are one video
         # duplicate keys cannot survive json parsing silently; detect via raw text below
     for u, owners in url_owner.items():
         if len(set(owners)) > 1:
