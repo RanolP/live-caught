@@ -5,11 +5,6 @@ on:
     types: [published]
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: "GitHub Release tag containing .lcvdb.npz (or 'latest')"
-        required: false
-        default: "latest"
-        type: string
       stage1_origin:
         description: "Base URL for Stage-1 packs ('./' for GitHub Pages, or https://... for R2/S3)"
         required: false
@@ -20,6 +15,12 @@ on:
         required: false
         default: "./"
         type: string
+
+env:
+  # each release here is served at /db/<version>/
+  DB_VERSIONS: v0.7.2 v0.8.0
+  # /db/ itself stays on this release: installed clients read it with the encoder of the same release
+  DB_UNVERSIONED: v0.7.2
 
 permissions:
   contents: read
@@ -55,10 +56,9 @@ jobs:
           npm ci
           npm run build
 
-      - name: Build partitioned HTTP DB site from release
+      - name: Build partitioned HTTP DBs from releases
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.event.inputs.release_tag || github.event.release.tag_name || 'latest' }}
           STAGE1_ORIGIN: ${{ github.event.inputs.stage1_origin || './' }}
           STAGE2_ORIGIN: ${{ github.event.inputs.stage2_origin || './' }}
         run: |
@@ -66,17 +66,27 @@ jobs:
           if [[ "$STAGE1_ORIGIN" == http* || "$STAGE2_ORIGIN" == http* ]]; then
             EXTRA_ARGS="--omit-remote-packs"
           fi
-          uv run --no-project --python 3.12 --with numpy python scripts/export_http_db.py \
-            --from-release "$RELEASE_TAG" \
-            --output-dir site \
-            --stage1-origin "$STAGE1_ORIGIN" \
-            --stage2-origin "$STAGE2_ORIGIN" \
-            --enforce-pages-limit \
-            --verify \
-            $EXTRA_ARGS
+          mkdir -p site/db
+          for v in $DB_VERSIONS; do
+            uv run --no-project --python 3.12 --with numpy python scripts/export_http_db.py \
+              --from-release "$v" \
+              --output-dir "$RUNNER_TEMP/$v" \
+              --stage1-origin "$STAGE1_ORIGIN" \
+              --stage2-origin "$STAGE2_ORIGIN" \
+              --enforce-pages-limit \
+              --verify \
+              $EXTRA_ARGS
+            cp -r "$RUNNER_TEMP/$v/db" "site/db/$v"
+          done
+          cp -r "site/db/$DB_UNVERSIONED/." site/db/
+          touch site/.nojekyll
 
       - name: Merge demo web app into site (demo at /, DB probe at /db/)
-        run: cp -r web/dist/. site/
+        run: |
+          cp -r web/dist/. site/
+          size=$(du -sm site | cut -f1)
+          echo "site: $size MB"
+          [ "$size" -lt 1024 ] || { echo "site is over the 1 GB GitHub Pages limit"; exit 1; }
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

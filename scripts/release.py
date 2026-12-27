@@ -163,6 +163,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.prerelease and not args.publish:
         parser.error("--prerelease needs --publish")
+    db_versions = next(line for line in (ROOT / ".github/workflows/deploy-db-pages.yml").read_text().splitlines() if "DB_VERSIONS:" in line)
+    if args.publish and not args.prerelease and args.version not in db_versions.split():
+        parser.error(f"add {args.version} to DB_VERSIONS in deploy-db-pages.yml first, or its DB will not be on the site")
     if args.out and args.publish:
         parser.error("--out and --publish are mutually exclusive")
     if args.publish:
@@ -280,7 +283,7 @@ def main() -> None:
         run("gh", "release", "create", args.version, "--target", "main", "--title", args.version,
             "--notes-file", output / "notes.md", *(["--prerelease"] if args.prerelease else []), *release_assets)
         if not args.prerelease:
-            run("gh", "workflow", "run", "deploy-db-pages.yml", "--ref", "main", "-f", f"release_tag={args.version}")
+            run("gh", "workflow", "run", "deploy-db-pages.yml", "--ref", "main")
 
 
 if __name__ == "__main__":
