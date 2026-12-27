@@ -57,10 +57,13 @@ class ExternalVectorDB:
     different keys/versions) under the same canonical UUIDv4 `song_id`.
     """
 
-    def __init__(self, embed_dim: int = 128, model_id: str | None = None, dsp_version: str | None = None) -> None:
+    def __init__(self, embed_dim: int = 128, model_id: str | None = None, dsp_version: str | None = None,
+                 s1_scale: float = 1.0, s1_offset: float = 0.0) -> None:
         self.embed_dim = embed_dim
         self.model_id = model_id  # stamped by scripts/build_db.py; loading with another model id fails
         self.dsp_version = dsp_version
+        # Stage-1 scores are reported as s1_scale * score + s1_offset, so every encoder shares the tracker's thresholds
+        self.s1_scale, self.s1_offset = float(s1_scale), float(s1_offset)
         self._song_ids: list[str] = []  # unique UUIDv4s in table order
         self._sid_to_idx: dict[str, int] = {}
         self._next_arr_id: int = 0
@@ -133,6 +136,7 @@ class ExternalVectorDB:
             s2_buf=s2_buf,
             s2_lens=s2_lens,
             s2_aids=s2_aid_arr,
+            **({"s1_map": np.array([self.s1_scale, self.s1_offset])} if (self.s1_scale, self.s1_offset) != (1.0, 0.0) else {}),
             **({"model_id": np.array(self.model_id)} if self.model_id else {}),
             **({"dsp_version": np.array(self.dsp_version)} if self.dsp_version else {}),
         )
@@ -149,8 +153,10 @@ class ExternalVectorDB:
         row_sids = data["row_sids"]
         row_aids = data["row_aids"] if "row_aids" in data else np.zeros_like(row_sids)
         row_offs = data["row_offs"]
+        s1_scale, s1_offset = data["s1_map"].tolist() if "s1_map" in data else (1.0, 0.0)
         db = cls(embed_dim=int(q_embs.shape[1]) if q_embs.ndim == 2 else 128, model_id=stamped,
-                 dsp_version=str(data["dsp_version"]) if "dsp_version" in data else None)
+                 dsp_version=str(data["dsp_version"]) if "dsp_version" in data else None,
+                 s1_scale=s1_scale, s1_offset=s1_offset)
         db._song_ids = song_ids
         db._sid_to_idx = {s: i for i, s in enumerate(song_ids)}
         db._next_arr_id = int(row_aids.max()) + 1 if len(row_aids) > 0 else 0
@@ -198,4 +204,6 @@ class ExternalVectorDB:
             idx_to_canonical_id=idx_to_canonical,
             catalog=catalog,
             arrangement_ids=a_all,
+            s1_scale=self.s1_scale,
+            s1_offset=self.s1_offset,
         )

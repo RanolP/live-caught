@@ -41,7 +41,10 @@ class ShingleIndex:
         idx_to_canonical_id: dict[int, str] | None = None,
         catalog: SongCatalog | None = None,
         arrangement_ids: np.ndarray | None = None,
+        s1_scale: float = 1.0,
+        s1_offset: float = 0.0,
     ) -> None:
+        self.s1_scale, self.s1_offset = s1_scale, s1_offset  # reported Stage-1 score = s1_scale * score + s1_offset
         self.embeddings = np.asarray(embeddings, dtype=np.float32)  # (N, D)
         self.song_ids = np.asarray(song_ids, dtype=np.int32)  # (N,)
         self.offsets_s = np.asarray(offsets_s, dtype=np.float32)  # (N,)
@@ -362,7 +365,7 @@ def get_stage1_top_candidates(
             seen.add(sid)
             u = idx.idx_to_canonical_id[sid]
             r_sc = raw_map[sid][0] if sid in raw_map else sc
-            out.append((u, aid, off, r_sc))
+            out.append((u, aid, off, idx.s1_scale * r_sc + idx.s1_offset))
             if len(out) >= top_k:
                 break
         if len(out) >= top_k:

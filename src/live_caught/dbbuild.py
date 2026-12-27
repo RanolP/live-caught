@@ -74,13 +74,19 @@ def frontend_config() -> dict:
 
 def model_id(weights: Path) -> str:
     """Hash of the weights plus everything that shapes the vectors."""
+    import torch
+
+    try:
+        cover = "neck.0.block.0.weight" in torch.load(weights, map_location="cpu", weights_only=True)
+    except Exception:  # not a checkpoint; its bytes still identify it
+        cover = False
     h = hashlib.sha256()
     with open(weights, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     spec = {
         "weights_sha256": h.hexdigest(),
-        "arch": "CQTResNetPrecision",
+        "arch": "CQTResNetCover" if cover else "CQTResNetPrecision",
         "base_c": BASE_C,
         "frontend": frontend_config(),
         "cmvn": False,
@@ -172,15 +178,12 @@ def worker_job(args) -> tuple[str, np.ndarray | None, np.ndarray | None, str | N
 def load_model(weights: Path, gpu_gb: float = 3.0):
     import torch
 
-    from .models import CQTResNetPrecision
+    from .models import load_encoder
 
     if gpu_gb:
         total = torch.cuda.get_device_properties(0).total_memory / 2**30
         torch.cuda.set_per_process_memory_fraction(min(1.0, gpu_gb / total))
-    sd = torch.load(weights, map_location="cuda", weights_only=True)
-    model = CQTResNetPrecision(base_c=sd["stem.0.weight"].shape[0]).cuda().eval()
-    model.load_state_dict(sd)
-    return model
+    return load_encoder(weights, "cuda").eval()
 
 
 def encode_cqt(model, fe, cqt: np.ndarray, batch: int = 128) -> tuple[np.ndarray, np.ndarray]:

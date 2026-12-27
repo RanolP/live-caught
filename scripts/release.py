@@ -24,6 +24,7 @@ ENCODER = "cqt_resnet_p_db_only_8s_{}"
 INPUT_NAMES = {
     "weights": ENCODER + ".pt",
     "head": "singing_head_{}.pt",
+    "start_net": "start_net_{}.pt",
     "db": "live_caught_music_db_{}.lcvdb.npz",
     "works": "catalog_works_{}.jsonl",
     "artists": "catalog_artists_{}.jsonl",
@@ -42,15 +43,13 @@ SCORE_ROWS = {
 
 def pct(score: float) -> str:
     number = f"{score * 100:.1f}"
-    if number in ("100.0", "-100.0"):
-        number = number[:-2]
     return number.replace("-", "−") + "%"
 
 
 def edit_html(html: str, version: str, scores: dict[str, float]) -> str:
-    table = re.search(r'(<section id="eval"[^>]*>.*?<table>)(.*?)(</table>)', html, re.S)
+    table = re.search(r'(<table id="eval-releases">)(.*?)(</table>)', html, re.S)
     if table is None:
-        raise SystemExit("web/index.html: missing #eval table")
+        raise SystemExit("web/index.html: missing #eval-releases table")
     body = table[2]
     header = re.search(r"<thead><tr>(.*?)</tr></thead>", body)
     if header is None:
@@ -154,12 +153,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version", type=version_arg)
     for key in INPUT_NAMES:
-        parser.add_argument(f"--{key}", type=Path, required=True)
+        # releases up to v0.7.2 have no start net
+        parser.add_argument(f"--{key.replace('_', '-')}", type=Path, required=key != "start_net")
     parser.add_argument("--merges", type=Path, help="JSON mapping merged work IDs to kept work IDs")
     parser.add_argument("--reuse-assets-from", type=version_arg, help="reattach an existing version's inputs under their original names; ONNX is exported as the new version")
     parser.add_argument("--out", type=Path, help="preview all outputs here instead of updating the checkout and artifacts/release")
     parser.add_argument("--publish", action="store_true", help="push clean main, create the GitHub release, and dispatch Pages")
+    parser.add_argument("--prerelease", action="store_true", help="with --publish: mark the GitHub release as a pre-release and leave the live site alone")
     args = parser.parse_args()
+    if args.prerelease and not args.publish:
+        parser.error("--prerelease needs --publish")
     if args.out and args.publish:
         parser.error("--out and --publish are mutually exclusive")
     if args.publish:
@@ -172,7 +175,7 @@ def main() -> None:
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="build-", dir=output) as directory:
         stage = Path(directory)
-        inputs = {key: stage / template.format(asset_version) for key, template in INPUT_NAMES.items()}
+        inputs = {key: stage / template.format(asset_version) for key, template in INPUT_NAMES.items() if getattr(args, key)}
         for key, path in inputs.items():
             source = getattr(args, key)
             target = assets / path.name
@@ -220,7 +223,7 @@ def main() -> None:
             run(sys.executable, "scripts/build_demo_timelines_fast.py", video, "--audio", audio, "--out", raw,
                 "--model", inputs["weights"], "--head", inputs["head"], "--db", inputs["db"], "--works", inputs["works"],
                 "--viterbi", *map(str, config["viterbi"]), "--tracker", json.dumps(config["tracker"]),
-                *config["flags"], env=env)
+                *config["flags"], *(["--start-net", inputs["start_net"]] if "start_net" in inputs else []), env=env)
 
         out = stage / "web/public/timelines"
         shutil.copytree(ROOT / "web/public/timelines", out)
@@ -275,8 +278,9 @@ def main() -> None:
         require_clean_main()
         run("git", "push", "origin", "main")
         run("gh", "release", "create", args.version, "--target", "main", "--title", args.version,
-            "--notes-file", output / "notes.md", *release_assets)
-        run("gh", "workflow", "run", "deploy-db-pages.yml", "--ref", "main", "-f", f"release_tag={args.version}")
+            "--notes-file", output / "notes.md", *(["--prerelease"] if args.prerelease else []), *release_assets)
+        if not args.prerelease:
+            run("gh", "workflow", "run", "deploy-db-pages.yml", "--ref", "main", "-f", f"release_tag={args.version}")
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@ Design principles:
 
 from __future__ import annotations
 
+import math
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -241,11 +243,15 @@ class CQTMobileNet(nn.Module):
 
 
 class BasicBlock2D(nn.Module):
-    def __init__(self, in_c: int, out_c: int, stride: tuple[int, int] = (1, 1)) -> None:
+    def __init__(
+        self, in_c: int, out_c: int, stride: tuple[int, int] = (1, 1), dilation: int = 1
+    ) -> None:
         super().__init__()
         self.conv1 = nn.Conv2d(in_c, out_c, kernel_size=3, stride=stride, padding=1, bias=False)
         self.bn1 = nn.BatchNorm2d(out_c)
-        self.conv2 = nn.Conv2d(out_c, out_c, kernel_size=3, stride=1, padding=1, bias=False)
+        self.conv2 = nn.Conv2d(
+            out_c, out_c, kernel_size=3, padding=(1, dilation), dilation=(1, dilation), bias=False
+        )
         self.bn2 = nn.BatchNorm2d(out_c)
         self.down = (
             nn.Sequential(
@@ -285,11 +291,113 @@ class CQTResNetPrecision(nn.Module):
         self.time_pool = AttentiveStatsPool(c4, bottleneck=64)
         self.head = nn.Linear(c4 * 2, embed_dim)
 
+    def forward_features(self, x: torch.Tensor) -> torch.Tensor:
+        return self.time_pool(self.freq_pool(self.stages(self.stem(x))))
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.normalize(self.head(self.forward_features(x)), p=2, dim=-1)
+
+
+class ChannelFreqGeMPool(nn.Module):
+    """Frequency GeM with one learned exponent per channel, initialized to p=3."""
+
+    def __init__(self, channels: int) -> None:
+        super().__init__()
+        self.raw_p = nn.Parameter(torch.full((channels,), math.log(math.expm1(2.0))))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        p = (1.0 + F.softplus(self.raw_p)).clamp(1.0, 6.0).view(1, -1, 1)
+        return x.clamp_min(1e-6).pow(p.unsqueeze(2)).mean(dim=2).pow(p.reciprocal())
+
+
+class TemporalBottleneck(nn.Module):
+    def __init__(self, channels: int, dilation: int) -> None:
+        super().__init__()
+        mid = channels // 2
+        self.block = nn.Sequential(
+            nn.Conv1d(channels, mid, 1, bias=False),
+            nn.BatchNorm1d(mid),
+            nn.ReLU(inplace=True),
+            nn.Conv1d(mid, mid, 5, dilation=dilation, padding=2 * dilation, bias=False),
+            nn.BatchNorm1d(mid),
+            nn.ReLU(inplace=True),
+            nn.Conv1d(mid, channels, 1, bias=False),
+            nn.BatchNorm1d(channels),
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.relu(x + self.block(x), inplace=True)
+
+
+class CQTResNetCover(nn.Module):
+    """Cover encoder with an octave-wide stem and dilated temporal context."""
+
+    def __init__(
+        self, base_c: int = 48, blocks: tuple[int, int, int, int] = (1, 2, 2, 2), embed_dim: int = 128
+    ) -> None:
+        super().__init__()
+        if len(blocks) != 4 or min(blocks) < 1:
+            raise ValueError(f"expected four positive stage depths, got {blocks}")
+        c = base_c
+        self.stem = nn.Sequential(
+            nn.Conv2d(1, c, (25, 5), stride=(2, 2), padding=(12, 2), bias=False),
+            nn.BatchNorm2d(c),
+            nn.ReLU(inplace=True),
+        )
+        layers = []
+        in_c = c
+        for depth, out_c, stride, dilation in zip(
+            blocks, (c, 2 * c, 4 * c, 6 * c), ((1, 1), (2, 2), (2, 2), (2, 1)), (1, 2, 2, 2)
+        ):
+            layers.append(BasicBlock2D(in_c, out_c, stride, dilation))
+            layers.extend(BasicBlock2D(out_c, out_c, dilation=dilation) for _ in range(depth - 1))
+            in_c = out_c
+        self.stages = nn.Sequential(*layers)
+        self.freq_pool = ChannelFreqGeMPool(6 * c)
+        self.neck = nn.Sequential(TemporalBottleneck(6 * c, dilation=1), TemporalBottleneck(6 * c, dilation=2))
+        self.time_pool = AttentiveStatsPool(6 * c, bottleneck=72)
+        self.bn = nn.BatchNorm1d(12 * c)
+        self.head = nn.Linear(12 * c, embed_dim, bias=False)
+
+    def forward_features(self, x: torch.Tensor) -> torch.Tensor:
         h = self.stages(self.stem(x))
-        h = self.freq_pool(h)
-        h = self.time_pool(h)
-        return F.normalize(self.head(h), p=2, dim=-1)
+        h = self.neck(self.freq_pool(h))
+        return self.bn(self.time_pool(h))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return F.normalize(self.head(self.forward_features(x)), p=2, dim=-1)
+
+
+def load_encoder(path: str | "Path", device: str | torch.device = "cpu") -> nn.Module:
+    """Load a Gate 1 or release ResNet from its state-dict structure."""
+    from pathlib import Path
+
+    sd = torch.load(Path(path), map_location=device, weights_only=True)
+    if not isinstance(sd, dict) or "stem.0.weight" not in sd:
+        raise ValueError(f"unsupported encoder checkpoint: {path}")
+    base_c = int(sd["stem.0.weight"].shape[0])
+    embed_dim = int(sd["head.weight"].shape[0])
+    if "neck.0.block.0.weight" in sd:
+        stage_indices = sorted({int(k.split(".")[1]) for k in sd if k.startswith("stages.") and k.split(".")[1].isdigit()})
+        blocks = []
+        for out_c in (base_c, 2 * base_c, 4 * base_c, 6 * base_c):
+            count = 0
+            for i in stage_indices:
+                key = f"stages.{i}.conv1.weight"
+                if key in sd and sd[key].shape[0] == out_c:
+                    count += 1
+                elif count:
+                    blocks.append(count)
+                    count = 0
+            if count:
+                blocks.append(count)
+        if len(blocks) != 4:
+            raise ValueError(f"cannot infer Cover stage depths from {path}: {blocks}")
+        model = CQTResNetCover(base_c=base_c, blocks=tuple(blocks), embed_dim=embed_dim)
+    else:
+        model = CQTResNetPrecision(base_c=base_c, embed_dim=embed_dim)
+    model.load_state_dict(sd)
+    return model.to(device)
 
 
 class CQTResNetV2(nn.Module):

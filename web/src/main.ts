@@ -224,10 +224,10 @@ fetch("./timelines/index.json").then((r) => r.json()).then((scores: Record<strin
 
 // Eval table: below 0% a darker red down to -100%.
 // The best score in each row is bold; a tie marks every cell that has it.
-for (const tr of document.querySelectorAll<HTMLElement>("#eval tbody tr")) {
+for (const tr of document.querySelectorAll<HTMLElement>("#eval table:not(.prior) tbody tr")) {
   const cells: [HTMLElement, number][] = [];
   for (const td of tr.querySelectorAll<HTMLElement>("td")) {
-    const m = /^(−?)(\d+(?:\.\d+)?)%$/.exec(td.textContent!.trim());
+    const m = /^(−?)(\d+(?:\.\d+)?)%$/.exec((td.textContent ?? "").trim());
     if (!m) continue;
     const v = (m[1] ? -1 : 1) * Number(m[2]) / 100;
     const neg = Math.min(1, Math.max(0, -v));
@@ -239,6 +239,23 @@ for (const tr of document.querySelectorAll<HTMLElement>("#eval tbody tr")) {
   }
   const top = Math.max(...cells.map(([, v]) => v));
   for (const [td, v] of cells) td.classList.toggle("top", v === top);
+}
+
+// Cost rows (data-lower): the smaller the greener, on a log scale between the row's min and max.
+for (const tr of document.querySelectorAll<HTMLElement>("#eval tr[data-lower]")) {
+  // Cells that are not a positive number (N/A, empty) stay uncoloured.
+  const cells = [...tr.querySelectorAll<HTMLElement>("td")]
+    .map((td) => [td, Number.parseFloat((td.textContent ?? "").replace(/,/g, ""))] as const)
+    .filter(([, v]) => Number.isFinite(v) && v > 0);
+  const logs = cells.map(([, v]) => Math.log(v));
+  const lo = Math.min(...logs), hi = Math.max(...logs);
+  for (const [td, v] of cells) {
+    const t = hi > lo ? (Math.log(v) - lo) / (hi - lo) : 0;
+    td.classList.add("pct");
+    td.style.setProperty("--h", String((1 - t) * 120));
+    td.style.setProperty("--neg", "0");
+    td.classList.toggle("top", Math.log(v) === lo);
+  }
 }
 
 // Mark the section under the sticky bar.

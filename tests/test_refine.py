@@ -4,7 +4,7 @@ import pytest
 
 from live_caught import signals
 from live_caught import range_eval as R
-from live_caught.refine import best_change_interval, fit_song, refine_timeline, refine_unknown
+from live_caught.refine import best_change_interval, fit_song, refine_timeline, refine_unknown, snap_starts
 from live_caught.signals import MultiSignalTrack, stage2_view, zero_mean_rows
 
 
@@ -97,3 +97,21 @@ def test_refine_grows_song_over_its_own_unknown_edges():
     cqt = np.zeros((84, int(dur * 25)), np.float32)
     _, segs = refine_timeline(tl, dur, q, cqt, _DB(r), {"a": [1]})
     assert (segs[0]["start_s"], segs[0]["end_s"]) == (84.0, 204.0)
+
+
+def test_snapped_start_takes_unknown_lead_in_but_not_the_song_before(monkeypatch):
+    # A net that hears the start at 95 s, inside the Unknown piece before the DB song, and louder at 40 s, inside song a.
+    from live_caught import start_net
+
+    def probs(net, cqt, anchor):
+        first, p = anchor + start_net.AFTER - start_net.T, np.zeros(start_net.T + 1, np.float32)
+        for t, v in ((95, 0.3), (40, 0.6)):
+            if 0 <= t * 25 - first < start_net.T:
+                p[t * 25 - first] = v
+        return first, p
+
+    monkeypatch.setattr(start_net, "start_probs", probs)
+    rs = [R.Range(10.0, 80.0, "a"), R.Range(90.0, 100.0, R.UNKNOWN), R.Range(100.0, 200.0, "b")]
+    out = snap_starts(rs, {}, np.zeros((144, 5000), np.float32), [None])
+    assert [(x.label, x.end) for x in out] == [("a", 80.0), ("b", 200.0)]
+    assert abs(out[1].start - 95.0) < 0.5

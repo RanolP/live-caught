@@ -31,24 +31,27 @@ from onnxruntime.transformers.float16 import convert_float_to_float16
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from live_caught.models import CQTResNetPrecision  # noqa: E402
+from live_caught.models import CQTResNetCover, load_encoder  # noqa: E402
 from live_caught.singing import SingingHead  # noqa: E402
 
 FP16 = None  # weight type marker: float16 conversion instead of quantization
 ENCODER_EXPORTS = (("int8", QuantType.QInt8), ("uint8", QuantType.QUInt8), ("fp16", FP16))
 SINGING_EXPORTS = (("singing_uint8", QuantType.QUInt8), ("singing_fp16", FP16))
+# CQTResNetCover layers that stay float32 in the int8 files. Fully quantized, one of 230 real stream windows falls to
+# cosine 0.917 (outliers in the stem's output); with these in float32 the worst is 0.999, at the same speed.
+COVER_FLOAT_LAYERS = ("/stem/", "/stages.0/", "/stages.1/", "/stages.2/", "/neck/", "/time_pool/", "/head/")
 RELEASE_SUFFIXES = tuple(suffix for suffix, _ in (*ENCODER_EXPORTS, *SINGING_EXPORTS))
 
 
 class EncoderWithSinging(torch.nn.Module):
-    """CQTResNetPrecision.forward, also returning the singing head's P(singing) on the pre-head feature."""
+    """The encoder's forward, also returning the singing head's P(singing) on the pre-head feature."""
 
-    def __init__(self, enc: CQTResNetPrecision, head: torch.nn.Module):
+    def __init__(self, enc: torch.nn.Module, head: torch.nn.Module):
         super().__init__()
         self.enc, self.sing = enc, head
 
     def forward(self, x):
-        h = self.enc.time_pool(self.enc.freq_pool(self.enc.stages(self.enc.stem(x))))
+        h = self.enc.forward_features(x)
         return F.normalize(self.enc.head(h), p=2, dim=-1), torch.sigmoid(self.sing(h)).squeeze(-1)
 
 
@@ -56,9 +59,7 @@ def export_onnx(
     weights: Path, stem: Path, singing_head: Path | None = None, *,
     gate: bool = False, benchmark: bool = False, scratch: Path | None = None,
 ) -> None:
-    sd = torch.load(weights, map_location="cpu", weights_only=True)
-    model = CQTResNetPrecision(base_c=sd["stem.0.weight"].shape[0]).eval()
-    model.load_state_dict(sd)
+    model = load_encoder(weights).eval()
     rng = torch.Generator().manual_seed(0)
     probes = [torch.randn(1, 1, 144, 200, generator=rng) for _ in range(32)]
     x = probes[0]
@@ -84,7 +85,9 @@ def export_onnx(
                 if weight_type is FP16:
                     onnx.save(convert_float_to_float16(onnx.load(fp32), keep_io_types=True), out)
                 else:
-                    quantize_dynamic(fp32, out, weight_type=weight_type)
+                    keep = [n.name for n in onnx.load(fp32).graph.node if n.op_type in ("Conv", "MatMul", "Gemm")
+                            and any(layer in n.name for layer in COVER_FLOAT_LAYERS)] if isinstance(model, CQTResNetCover) else []
+                    quantize_dynamic(fp32, out, weight_type=weight_type, nodes_to_exclude=keep)
                 sess = ort.InferenceSession(str(out), options, providers=["CPUExecutionProvider"])
                 # All probes run as one batch; row i must match probe i alone in PyTorch.
                 rows = sess.run(None, {"cqt": stacked})

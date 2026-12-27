@@ -50,6 +50,14 @@ figcaption b{--h:0;color:hsl(var(--h) var(--ss) var(--sl))}
 
 .eval p{max-width:100ch;margin:0 0 12px}
 .eval td{white-space:nowrap}
+.eval h3{margin:40px 0 12px;font-size:1.1875rem}
+.eval h4{margin:32px 0 8px;font-size:1rem}
+.eval caption{caption-side:top;text-align:left;padding-bottom:6px;font-size:.875em;color:var(--mut)}
+.eval .tw{overflow-x:auto}
+.eval .prior{max-width:100ch}
+.eval .prior th,.eval .prior td{text-align:left;vertical-align:top;white-space:normal;font-weight:400;padding-right:16px}
+.eval .prior thead th{color:var(--mut)}
+.eval .prior th[scope=row]{color:inherit}
 .eval ul{max-width:100ch;margin:0 0 12px;padding-left:20px}
 .eval li{margin:4px 0}
 .wip{vertical-align:.2em;padding:1px 6px;border-radius:6px;font-size:.8em;font-weight:600;letter-spacing:.04em;background:hsl(40 90% 85%);color:hsl(30 80% 25%)}

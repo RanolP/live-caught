@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """DB build pipeline (docs/db-build.md): prepare -> embed -> compile (+ verify, export).
 
-  scripts/build_db.py all --model artifacts/release/cqt_resnet_p_db_only_8s_v0.6.0.pt
+  scripts/build_db.py all --model artifacts/release/cqt_resnet_p_db_only_8s_v0.8.0.pt
   scripts/build_db.py prepare [--jobs 3]
   scripts/build_db.py embed   --model X.pt
   scripts/build_db.py compile --model X.pt   -> artifacts/build/<model_id>/db.lcvdb.npz (+ site/ via export_http_db)
@@ -30,7 +30,8 @@ from live_caught import dbbuild as B  # noqa: E402
 
 WORKS = ROOT / "catalog" / "works.jsonl"
 DATA = B.DATA
-DEFAULT_MODEL = ROOT / "artifacts" / "release" / "cqt_resnet_p_db_only_8s_v0.6.0.pt"
+STAGE1_SCALE = ROOT / "configs" / "stage1_scale.json"  # {model_id: [scale, offset]}, from scripts/calibrate_stage1.py
+DEFAULT_MODEL = ROOT / "artifacts" / "release" / "cqt_resnet_p_db_only_8s_v0.8.0.pt"
 WORKERS = 12
 GPU_GB = 3.0
 SEED_DIR = None
@@ -189,7 +190,8 @@ def cmd_compile(a) -> dict:
 
     mid, dsp = B.model_id(a.model), B.dsp_version()
     t0 = time.perf_counter()
-    db = ExternalVectorDB(embed_dim=B.EMBED_DIM, model_id=mid, dsp_version=dsp)
+    s1_scale, s1_offset = json.loads(STAGE1_SCALE.read_text()).get(mid, (1.0, 0.0))
+    db = ExternalVectorDB(embed_dim=B.EMBED_DIM, model_id=mid, dsp_version=dsp, s1_scale=s1_scale, s1_offset=s1_offset)
     n_works = n_src = missing = 0
     for line in WORKS.read_text(encoding="utf-8").splitlines():
         if not line.strip():

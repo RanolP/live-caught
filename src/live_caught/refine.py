@@ -20,6 +20,11 @@ from .signals import MultiSignalTrack, zero_mean_rows
 
 W_BASS, W_DLNCO, W_ONSET = 0.45, 0.40, 0.15
 CHANGE_THR = 0.10
+SNAP_ANCHORS_S = (5, 15, 25, 35)  # start-net anchors after the coarse start
+SNAP_EARLIER_S, SNAP_LATER_S, SNAP_WINDOW_S = 45.0, 30.0, 60.0
+SNAP_SCALE_S = 1.0
+SNAP_SMOOTH = 13  # frames
+SNAP_MIN_SONG_S = 10.0
 
 
 @dataclass(frozen=True)
@@ -28,6 +33,7 @@ class SongFit:
     end_s: float
     score: float  # best full-song xcorr value
     aid: int
+    ref_s: float = 0.0  # VOD time at which the reference's own audio starts
 
 
 def best_change_interval(sim: np.ndarray, thr: float = CHANGE_THR) -> tuple[int, int, float]:
@@ -110,7 +116,8 @@ def fit_song(q: MultiSignalTrack, refs: dict[int, MultiSignalTrack], start_s: fl
         qs = max(q0, i0)
         sim = diagonal_similarity(q, r, i0, k, qs, q1)
         bs, be, _ = best_change_interval(sim, thr)
-        fit = SongFit(round((qs + bs) / fps, 1), round((qs + be) / fps, 1), score, aid)
+        fit = SongFit(round((qs + bs) / fps, 1), round((qs + be) / fps, 1), score, aid,
+                      t0 + float(np.argmax(np.abs(r.onset_flux).sum(axis=1) > 0)) / fps)
         if best is None or score > best[0]:
             best = (score, fit)
     return None if best is None else best[1]
@@ -172,12 +179,58 @@ def refine_unknown(sig: tuple[np.ndarray, ...], start_s: float, end_s: float, pr
     return round(s / fps, 1), round((e + 1) / fps, 1)
 
 
+def snap_starts(ranges: list[R.Range], ref_s: dict[tuple[str, float], float], cqt: np.ndarray, nets: list, fps: float = 25.0) -> list[R.Range]:
+    """Move each song's start to the backing-track start the start nets (live_caught.start_net) find.
+
+    The nets' frame probabilities, averaged over nets and anchors, decide an Unknown Song's start alone. For an
+    aligned DB song they are weighted by a prior: half uniform, half Laplace around the change-point and the reference's start.  A start never crosses the
+    song before it; a DB song may take over Unknown time that directly precedes it."""
+    from .start_net import T, start_probs
+
+    out: list[R.Range] = []
+    for r in sorted(ranges, key=lambda x: x.start):
+        prev = out[-1] if out else None
+        lead_in = prev is not None and prev.label == R.UNKNOWN and r.label != R.UNKNOWN and r.start - prev.end < 2.0
+        lo_s = 0.0 if prev is None else prev.start if lead_in else prev.end
+        hi_s = min(r.end - SNAP_MIN_SONG_S, r.start + SNAP_LATER_S)
+        lo_s = max(lo_s, r.start - SNAP_EARLIER_S)
+        a, b = int(np.ceil(lo_s * fps)), int(hi_s * fps)
+        if b <= a:
+            out.append(r)
+            continue
+        acc = np.zeros(b - a)
+        for off in SNAP_ANCHORS_S:
+            if r.start + off >= r.end:
+                continue
+            for net in nets:
+                first, p = start_probs(net, cqt, int((r.start + off) * fps))
+                i, j = max(a, first), min(b, first + T)
+                if j > i:
+                    acc[i - a:j - a] += p[i - first:j - first]
+        t = np.arange(a, b) / fps
+        acc = np.convolve(acc, np.ones(SNAP_SMOOTH))[SNAP_SMOOTH // 2:][:b - a]
+        prior = np.ones(b - a)
+        if (r.label, r.start) in ref_s:
+            centres = (r.start, ref_s[r.label, r.start])
+            prior = 0.5 / SNAP_WINDOW_S + sum(0.25 * np.exp(-np.abs(t - c) / SNAP_SCALE_S) / (2 * SNAP_SCALE_S) for c in centres)
+        start = r.start if acc.sum() <= 0 else round(float(t[np.argmax(acc * prior)]), 1)
+        if lead_in:
+            out[-1] = R.Range(prev.start, min(prev.end, start), prev.label)
+            if out[-1].end - out[-1].start < SNAP_MIN_SONG_S:
+                out.pop()
+        out.append(R.Range(start, r.end, r.label))
+    return out
+
+
 def refine_timeline(tl: dict, dur: float, q: MultiSignalTrack, cqt: np.ndarray, db, uuid_to_aids: dict,
-                    min_song_s: float = 10.0) -> tuple[list[R.Range], list[dict]]:
-    """Refined ranges for a timeline (segments + per-step singing state p) and the refined segments."""
+                    min_song_s: float = 10.0, start_nets: list | None = None) -> tuple[list[R.Range], list[dict]]:
+    """Refined ranges for a timeline (segments + per-step singing state p) and the refined segments.
+
+    start_nets (live_caught.start_net) snap every song start to its backing track's start."""
     pieces = [r for r in R.final_timeline(tl, dur) if R.label_class(r.label) == "song"]
     segs = sorted(tl["segments"], key=lambda s: s["start_s"])
     new_segs: list[dict] = []
+    ref_s: dict[tuple[str, float], float] = {}
     prev_end = 0.0
     for s in segs:
         # neighbours: the other DB songs just before and after this segment in the coarse timeline.  Unknown Song
@@ -194,6 +247,7 @@ def refine_timeline(tl: dict, dur: float, q: MultiSignalTrack, cqt: np.ndarray, 
         st = max(lo, fit.start_s)
         en = max(st + 1.0, min(hi, fit.end_s))
         new_segs.append(s | {"start_s": round(st, 1), "end_s": round(en, 1)})
+        ref_s[s["song_id"], round(st, 1)] = fit.ref_s
         prev_end = en
     rs = R.final_timeline(tl | {"segments": new_segs}, dur)
     sig = activity_signals(cqt)
@@ -205,8 +259,12 @@ def refine_timeline(tl: dict, dur: float, q: MultiSignalTrack, cqt: np.ndarray, 
         prev_e = max((x.end for x in out if x.label != R.NOT_SINGING), default=0.0)
         nxt = next((x.start for x in rs[i + 1 :] if x.label != R.NOT_SINGING), dur)
         a, b = refine_unknown(sig, r.start, r.end, prev_e, nxt)
+        if start_nets:
+            a = max(prev_e, r.start)  # the nets find the start; the activity walk runs on over talk
         out.append(R.Range(a, min(b, dur), r.label))
     # an extended Unknown piece eats into its Not Singing neighbours; re-cover the timeline
     out = sorted(out, key=lambda x: x.start)
     keep = [x for x in out if x.label != R.NOT_SINGING]
+    if start_nets:
+        keep = snap_starts(R.merge_adjacent(keep), ref_s, cqt, start_nets)
     return R.fill_gaps(R.merge_adjacent(keep), dur), new_segs

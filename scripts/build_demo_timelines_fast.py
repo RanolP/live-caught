@@ -27,7 +27,7 @@ from live_caught import gpu_batch as GB
 from live_caught.catalog import SongCatalog
 from live_caught.dbbuild import model_id
 from live_caught.frontend import LogFreqConfig, LogFreqFrontend
-from live_caught.models import CQTResNetPrecision
+from live_caught.models import load_encoder
 from live_caught.pcm_cache import load_pcm_16k
 from live_caught.range_eval import final_timeline
 from live_caught.singing import DEFAULT_CKPT, SingingHead, smooth_singing
@@ -61,10 +61,7 @@ def sha256_file(p: Path) -> str:
 
 
 def load_model(path: Path):
-    sd = torch.load(path, map_location="cuda", weights_only=True)
-    model = CQTResNetPrecision(base_c=sd["stem.0.weight"].shape[0]).cuda().eval()
-    model.load_state_dict(sd)
-    return model
+    return load_encoder(path, "cuda").eval()
 
 
 def main() -> None:
@@ -87,6 +84,8 @@ def main() -> None:
     ap.add_argument("--refine", action="store_true",
                     help="refine `ranges` boundaries offline: full-song alignment change-point for DB songs, "
                          "CQT music-continuity walk for Unknown Song (live_caught.refine)")
+    ap.add_argument("--start-net", type=Path, default=None,
+                    help="with --refine: start-of-song net weights (live_caught.start_net) that place every song start")
     ap.add_argument("--zm-stage2", action="store_true",
                     help="Stage-2 on per-frame zero-mean chroma (signals.STAGE2_ZERO_MEAN); needs --tracker thresholds "
                          "for the zero-mean peak_z/score scale (docs/experiments.md section 7)")
@@ -96,6 +95,8 @@ def main() -> None:
         _signals.STAGE2_ZERO_MEAN = True
     if a.refine and not a.viterbi:
         ap.error("--refine needs --viterbi")
+    if a.start_net and not a.refine:
+        ap.error("--start-net needs --refine")
     if a.model != RELEASE_MODEL and (a.db is None or (a.singing and a.head is None)):
         ap.error("--model needs the --db embedded with it, and its own --head with --singing")
     if a.viterbi and not a.singing:
@@ -182,9 +183,11 @@ def main() -> None:
         if a.refine:
             from live_caught.refine import refine_timeline
             from live_caught.signals import extract_multisignal
+            from live_caught.start_net import load_start_nets
             t = pc()
             rng, out["segments_refined"] = refine_timeline(
-                tlv, dur or len(aud) / 16000, extract_multisignal(cqt_np), cqt_np, db, uuid_to_aids
+                tlv, dur or len(aud) / 16000, extract_multisignal(cqt_np), cqt_np, db, uuid_to_aids,
+                start_nets=load_start_nets(a.start_net) if a.start_net else None,
             )
             T["refine"] = pc() - t
         out["ranges"] = [{"start_s": round(x.start, 1), "end_s": round(x.end, 1), "label": x.label} for x in rng]

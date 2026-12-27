@@ -6,7 +6,7 @@
   "baseline": "data/tuning_cache_db2_v050",
   "audio_dir": "data/demo_vods",
   "flags": ["--singing", "--emit-live", "--fast-lock", "--refine"],
-  "viterbi": [1, 10],
+  "viterbi": [4, 10],
   "tracker": {
     "min_locked_hits": 6,
     "hold_peak_z": 1.8,

@@ -118,6 +118,7 @@ class Stage1Index:
         self.pair_sid = torch.from_numpy(pairs // A).to(device)
         self.pair_aid = torch.from_numpy(pairs % A).to(device)
         self.S = int(sid.max()) + 1
+        self.s1_scale, self.s1_offset = idx.s1_scale, idx.s1_offset
         self.off = torch.from_numpy(np.asarray(idx.offsets_s, dtype=np.float64)).to(device)
 
     @torch.no_grad()
@@ -228,6 +229,8 @@ class Stage1Index:
         o = torch.sort(bad.int(), dim=1, stable=True).indices[:, :TOP_K]
         out = [torch.cat([a, b], 1).gather(1, o) for a, b in zip(*tabs)]
         out[0] = out[0].masked_fill(bad.gather(1, o), -1)
+        if (self.s1_scale, self.s1_offset) != (1.0, 0.0):
+            out[3] = self.s1_scale * out[3] + self.s1_offset
         return out
 
 
