@@ -1,7 +1,7 @@
 """M2 Sanity Benchmark: Train & evaluate neural CQT candidates on the open-set stress test.
 
 Training uses a completely disjoint set of songs (seed=1234) from the evaluation
-catalog/unknown/cohort songs (seed=42, identical to bench_dsp_openset.py).
+catalog/unknown/cohort songs (seed=42, identical to dsp.py).
 """
 
 from __future__ import annotations

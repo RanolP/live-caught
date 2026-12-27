@@ -23,13 +23,36 @@ from live_caught.models import (
 warnings.filterwarnings("ignore")
 
 
-def bench_onnx(onnx_path: str, x_np: np.ndarray, warmup: int = 10, runs: int = 50) -> tuple[float, float]:
-    """Return (median_ms, p95_ms) on 1 CPU thread."""
+def export_pair(model: torch.nn.Module, x_torch: torch.Tensor, tmp: str) -> tuple[str, str]:
+    fp32_path = os.path.join(tmp, "model_fp32.onnx")
+    int8_path = os.path.join(tmp, "model_int8.onnx")
+
+    torch.onnx.export(
+        model,
+        (x_torch,),
+        fp32_path,
+        input_names=["cqt"],
+        output_names=["embedding"],
+        opset_version=18,
+        dynamo=False,
+    )
+    quantize_dynamic(
+        fp32_path,
+        int8_path,
+        weight_type=QuantType.QUInt8,
+    )
+    return fp32_path, int8_path
+
+
+def cpu_session(onnx_path: str) -> ort.InferenceSession:
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 1
     opts.inter_op_num_threads = 1
     opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
-    sess = ort.InferenceSession(onnx_path, sess_options=opts, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(onnx_path, sess_options=opts, providers=["CPUExecutionProvider"])
+
+
+def time_onnx(sess: ort.InferenceSession, x_np: np.ndarray, warmup: int, runs: int) -> list[float]:
     in_name = sess.get_inputs()[0].name
     for _ in range(warmup):
         sess.run(None, {in_name: x_np})
@@ -38,7 +61,12 @@ def bench_onnx(onnx_path: str, x_np: np.ndarray, warmup: int = 10, runs: int = 5
         t0 = time.perf_counter()
         sess.run(None, {in_name: x_np})
         times.append((time.perf_counter() - t0) * 1000.0)
-    arr = np.array(times)
+    return times
+
+
+def bench_onnx(onnx_path: str, x_np: np.ndarray, warmup: int = 10, runs: int = 50) -> tuple[float, float]:
+    """Return (median_ms, p95_ms) on 1 CPU thread."""
+    arr = np.array(time_onnx(cpu_session(onnx_path), x_np, warmup, runs))
     return float(np.median(arr)), float(np.percentile(arr, 95))
 
 
@@ -103,24 +131,7 @@ def main() -> None:
             for name, model in candidates:
                 model.eval()
                 n_params = count_params(model)
-                fp32_path = os.path.join(tmp, "model_fp32.onnx")
-                int8_path = os.path.join(tmp, "model_int8.onnx")
-
-                torch.onnx.export(
-                    model,
-                    (x_torch,),
-                    fp32_path,
-                    input_names=["cqt"],
-                    output_names=["embedding"],
-                    opset_version=18,
-                    dynamo=False,
-                )
-                quantize_dynamic(
-                    fp32_path,
-                    int8_path,
-                    weight_type=QuantType.QUInt8,
-                )
-
+                fp32_path, int8_path = export_pair(model, x_torch, tmp)
                 fp32_mb = os.path.getsize(fp32_path) / (1024 * 1024)
                 int8_mb = os.path.getsize(int8_path) / (1024 * 1024)
                 fp32_ms, _ = bench_onnx(fp32_path, x_np)

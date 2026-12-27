@@ -1,0 +1,119 @@
+{
+ "zenodo_record": "https://zenodo.org/records/15045900",
+ "zenodo_record_id": 15045900,
+ "clews_repo": {
+  "url": "https://github.com/sony/clews.git",
+  "commit": "517de18676e08799b51c6597a0f2af61f7a70799"
+ },
+ "note": "L = shingle length (s), hop = native-variant hop (s), nat = (window s, hop s) sets of the native variant (first = column (b)), pad/gfpad = the model's force_length / get_frames pad modes, dist = its distance, zdim = embedding size.",
+ "models": {
+  "clews": {
+   "label": "CLEWS",
+   "zip": "clews.zip",
+   "checkpoint_member": "dvi-clews/checkpoint_best.ckpt",
+   "config_member": "dvi-clews/configuration.yaml",
+   "checkpoint_sha256": "227eb14cb04272d14477c436912b9dde3ccab66d4ba7cdffb1f68e31a26d34ea",
+   "checkpoint_bytes": 2372927734,
+   "L": 20.0,
+   "hop": 5.0,
+   "zdim": 1024,
+   "pad": "repeat",
+   "gfpad": "repeat",
+   "dist": "nsqeuc",
+   "nat": [
+    [
+     120.0,
+     30.0
+    ],
+    [
+     20.0,
+     5.0
+    ]
+   ]
+  },
+  "cqtnet": {
+   "label": "CQTNet",
+   "zip": "cqtnet.zip",
+   "checkpoint_member": "dvi-cqtnet/checkpoint_best.ckpt",
+   "config_member": "dvi-cqtnet/configuration.yaml",
+   "checkpoint_sha256": "68005a9f54fce92deb5db1050aa7477fa09cd284f0d583e98c1b5ed7f8c414c8",
+   "checkpoint_bytes": 433255200,
+   "L": 150.0,
+   "hop": 30.0,
+   "zdim": 300,
+   "pad": "zeros",
+   "gfpad": "zeros",
+   "dist": "cos",
+   "nat": [
+    [
+     150.0,
+     30.0
+    ]
+   ]
+  },
+  "dvinetp": {
+   "label": "DVINet+",
+   "zip": "dvinetp.zip",
+   "checkpoint_member": "dvi-dvinetp/checkpoint_best.ckpt",
+   "config_member": "dvi-dvinetp/configuration.yaml",
+   "checkpoint_sha256": "5803c6ee22e83c8c4ff987afd0cb0f4a2fb8544cc0cf8118f253a5cb2cafe257",
+   "checkpoint_bytes": 148790640,
+   "L": 150.0,
+   "hop": 30.0,
+   "zdim": 512,
+   "pad": "zeros",
+   "gfpad": "zeros",
+   "dist": "cos",
+   "nat": [
+    [
+     150.0,
+     30.0
+    ]
+   ]
+  },
+  "coverhunterc": {
+   "label": "CoverHunterC",
+   "zip": "coverhunterc.zip",
+   "checkpoint_member": "dvi-coverhunterc/checkpoint_best.ckpt",
+   "config_member": "dvi-coverhunterc/configuration.yaml",
+   "checkpoint_sha256": "b0f41fce4da77156942bf4d6cded567f02bd18d5880c5d7588406bd72b8a0ad3",
+   "checkpoint_bytes": 346877178,
+   "L": 20.0,
+   "hop": 5.0,
+   "zdim": 128,
+   "pad": "repeat",
+   "gfpad": "repeat",
+   "dist": "cos",
+   "nat": [
+    [
+     120.0,
+     30.0
+    ],
+    [
+     20.0,
+     5.0
+    ]
+   ]
+  },
+  "bytecover2x": {
+   "label": "ByteCover2x",
+   "zip": "bytecover2x.zip",
+   "checkpoint_member": "dvi-bytecover2x/checkpoint_best.ckpt",
+   "config_member": "dvi-bytecover2x/configuration.yaml",
+   "checkpoint_sha256": "400617b125660c92c8b8f3253430e4e3097f2dfcc6836db127164dd4e50ca684",
+   "checkpoint_bytes": 2438847758,
+   "L": 150.0,
+   "hop": 30.0,
+   "zdim": 1536,
+   "pad": "repeat",
+   "gfpad": "zeros",
+   "dist": "cos",
+   "nat": [
+    [
+     150.0,
+     30.0
+    ]
+   ]
+  }
+ }
+}

@@ -28,6 +28,8 @@ Our problem sits in a distinct sweet spot between **Audio Fingerprinting (AFP)**
 
 ## 2. Prior Work Survey & Lessons Learned
 
+This section covers the models we borrowed from. Live song and setlist identification (Wang 2014, the ASID benchmark of Yesiler 2021, Nowon 2026), karaoke and singing datasets, VTuber tools, commercial services and DJ-mix monitoring, each with dataset and checkpoint availability and whether we can run it under our DB conditions, are surveyed in [`docs/prior-work.md`](./prior-work.md) (2026-12-18).
+
 ### 2.1 Short-Segment Version / Cover Song Identification
 1. **CLEWS** (Serrà et al., Sony AI, ICML 2025, `arXiv:2502.16936`, MIT license, `sony/clews`)
    - **What it does**: Segment-level version matching using ~20s CQT shingles (1s hop), ResNet backbone (~196.8M params), 1024-d embeddings, and a decoupled supervised contrastive loss with pairwise segment distance reductions.
@@ -153,6 +155,7 @@ Before scaling training, we build a **strict, reproducible open-set benchmark** 
 - **Streamer-disjoint** (and song-disjoint for open-set unknown queries): No streamer or recording session overlaps between train/val/test.
 - **Reference catalog**: Mix of studio originals and karaoke/official MRs where available.
 - **Community setlists are evaluation-only** (decided 2026-12-09): setlists from SongStudio (`api.songstudio.live`) paired with uncut stream VODs serve only as evaluation ground truth, never as model training data, because training on stream audio would break the open-data-only rule and pull each streamer's copyright into the model. A streamer's SongStudio songbook (titles/artists) may be used to decide which songs enter the reference DB. SongStudio setlists carry song order only (no per-song timestamps, no VOD link), so timestamps must be marked separately before they can score segment boundaries.
+- **YouTube cover audio may be used for training** (decided by the user 2026-12-20, to raise cross-arrangement cover ID and unaccompanied singing): audio fetched by the YouTube IDs that SHS100K and Discogs-VI-YT list, self-collected, kept local and never redistributed. This relaxes the open-data-only rule for that source only. Covers80 songs are excluded from it so Covers80 stays an eval. Stream audio stays evaluation-only.
 
 ### 5.2 Test Slices
 1. **Clean / Same-Key Live** (baseline live singing over MR)

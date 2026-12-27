@@ -1,0 +1,25 @@
+{
+ "release_db": {
+  "file": "live_caught_music_db_v0.6.0.lcvdb.npz",
+  "sha256": "d21442f504b82c45136daccc647405f3c0e29e3081975cbffb4af4b246d616e6"
+ },
+ "works": {
+  "file": "catalog_works_v0.6.0.jsonl",
+  "sha256": "1b57e247c00bb8f236e586853e2b8f94805724a4faf6eb1373036acae4b2a334"
+ },
+ "our_encoder": {
+  "file": "cqt_resnet_p_db_only_8s_v0.6.0.pt",
+  "sha256": "b3ee69c169a85ebc478b9d39f7babbb8c9a4bed3d7ba9cbcb7f8d6d73de7d850"
+ },
+ "ground_truth": {
+  "eval/live_sing_range/3TCowdo4WN4.json": "b3a75b5971ae5927e089b48f1aba5d251c85e79715f14a314967dbd481ce9c77",
+  "eval/live_sing_range/8Xlc9NOKjMY.json": "2084b946092d11f91fb8318796d1f7d0c8c33b205c08f5e629aec8407bd7f444"
+ },
+ "clews_repo_commit": "517de18676e08799b51c6597a0f2af61f7a70799",
+ "gpu": "NVIDIA GeForce RTX 4070 Ti, 621.40",
+ "repo_env": {
+  "python": "3.12.13",
+  "torch": "2.15.0+cu132"
+ },
+ "baseline_env": "benchmarks/same-db-baselines/uv.lock (python 3.11, torch 2.3.1+cu121)"
+}

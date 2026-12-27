@@ -1,0 +1,207 @@
+dev recordings A1+A2 (thresholds of every column picked on these same two VODs)
+                                                   v0.7.2       CLEWS-native  CLEWS-in-pipeline      CQTNet-native
+Overall                                              80.5               44.4               82.0               20.7
+Time labelled correctly                              96.1               67.5               98.0               61.9
+Database songs found                                 94.4               93.8              100.0               81.9
+Songs outside the database flagged                   92.9               93.8               92.9                0.0
+No misidentification                                100.0              100.0              100.0              100.0
+No false alarm                                      100.0              100.0              100.0               86.0
+Boundary score                                       34.9              -98.1               34.9              -92.5
+Songs found in one piece                             93.7               93.7               96.7               43.5
+Trust (mean of the Trust rows)                       96.7               91.0               98.2               66.0
+
+                                         CQTNet-in-pipeline       DVINet+-native  DVINet+-in-pipeline  CoverHunterC-native
+Overall                                                80.1                 20.1                 78.6                 -0.5
+Time labelled correctly                                97.7                 62.4                 95.7                 54.7
+Database songs found                                   93.8                 93.8                 88.2                 52.1
+Songs outside the database flagged                     92.9                  0.0                 92.9                  0.0
+No misidentification                                  100.0                100.0                100.0                 40.0
+No false alarm                                        100.0                 37.1                100.0                 29.1
+Boundary score                                         33.2                -86.6                 33.1               -100.0
+Songs found in one piece                               93.3                 49.8                 90.4                 27.6
+Trust (mean of the Trust rows)                         96.9                 58.6                 95.4                 35.2
+
+                                        CoverHunterC-in-pipeline        ByteCover2x-native   ByteCover2x-in-pipeline            Re-MOVE-native
+Overall                                                     82.0                      17.1                      78.6                      19.3
+Time labelled correctly                                     98.0                      57.9                      95.7                      63.5
+Database songs found                                       100.0                      70.1                      88.2                      81.9
+Songs outside the database flagged                          92.9                       0.0                      92.9                      26.8
+No misidentification                                       100.0                     100.0                     100.0                     100.0
+No false alarm                                             100.0                     100.0                     100.0                     -21.9
+Boundary score                                              34.9                    -100.0                      33.1                     -82.1
+Songs found in one piece                                    96.7                      37.3                      90.4                      59.0
+Trust (mean of the Trust rows)                              98.2                      65.6                      95.4                      50.1
+
+                                        hashprint-native
+Overall                                             35.5
+Time labelled correctly                             72.5
+Database songs found                                70.8
+Songs outside the database flagged                  79.5
+No misidentification                                36.5
+No false alarm                                      55.2
+Boundary score                                     -15.5
+Songs found in one piece                            31.8
+Trust (mean of the Trust rows)                      62.9
+
+                                        CLEWS (a) 120s  CLEWS (c) 120s   CLEWS (b) 20s   CLEWS (a) 20s
+Overall                                           23.9            54.1            45.2            31.7
+Time labelled correctly                           63.7            85.2            90.7            73.9
+Database songs found                              88.2            88.2           100.0           100.0
+Songs outside the database flagged                 0.0            92.9            92.9             0.0
+No misidentification                             100.0           100.0           100.0           100.0
+No false alarm                                   100.0           100.0            78.2            44.6
+Boundary score                                   -92.0           -57.5           -57.5           -46.9
+Songs found in one piece                          46.9            87.5            53.5            46.5
+Trust (mean of the Trust rows)                    70.4            93.3            92.3            63.7
+
+                                             CLEWS (c) 20s  CLEWS pipe no-fast     CQTNet (a) 150s     CQTNet (c) 150s
+Overall                                               57.2                82.0                20.7                51.6
+Time labelled correctly                               95.5                98.0                61.9                84.2
+Database songs found                                 100.0               100.0                81.9                81.9
+Songs outside the database flagged                    92.9                92.9                 0.0                92.9
+No misidentification                                 100.0               100.0               100.0               100.0
+No false alarm                                        78.2               100.0                86.0                86.0
+Boundary score                                       -32.8                34.9               -92.5               -55.9
+Songs found in one piece                              74.9                96.7                43.5                84.1
+Trust (mean of the Trust rows)                        93.3                98.2                66.0                89.0
+
+                                         CQTNet pipe no-fast      DVINet+ (a) 150s      DVINet+ (c) 150s  DVINet+ pipe no-fast
+Overall                                                 80.1                  20.1                  51.7                  78.6
+Time labelled correctly                                 97.7                  62.4                  80.9                  95.7
+Database songs found                                    93.8                  93.8                  76.4                  88.2
+Songs outside the database flagged                      92.9                   0.0                  92.9                  92.9
+No misidentification                                   100.0                 100.0                 100.0                 100.0
+No false alarm                                         100.0                  37.1                 100.0                 100.0
+Boundary score                                          33.2                 -86.6                 -54.6                  33.1
+Songs found in one piece                                93.3                  49.8                  81.2                  90.4
+Trust (mean of the Trust rows)                          96.9                  58.6                  90.0                  95.4
+
+                                        CoverHunterC (a) 120s  CoverHunterC (c) 120s   CoverHunterC (b) 20s   CoverHunterC (a) 20s
+Overall                                                  -0.5                   32.9                    6.6                   49.3
+Time labelled correctly                                  54.7                   76.8                   42.0                   42.8
+Database songs found                                     52.1                   52.1                   63.2                    0.0
+Songs outside the database flagged                        0.0                   85.7                  100.0                    0.0
+No misidentification                                     40.0                   40.0                 -185.5                  100.0
+No false alarm                                           29.1                   29.1                 -947.9                  100.0
+Boundary score                                         -100.0                  -49.9                  -28.1                    nan
+Songs found in one piece                                 27.6                   68.2                   52.4                    0.0
+Trust (mean of the Trust rows)                           35.2                   56.7                    1.0                   48.6
+
+                                             CoverHunterC (c) 20s  CoverHunterC pipe no-fast       ByteCover2x (a) 150s       ByteCover2x (c) 150s
+Overall                                                      41.1                       82.0                       18.6                       48.7
+Time labelled correctly                                      65.1                       98.0                       59.8                       79.5
+Database songs found                                          0.0                      100.0                       75.7                       63.9
+Songs outside the database flagged                           92.9                       92.9                        0.0                       92.9
+No misidentification                                        100.0                      100.0                      100.0                      100.0
+No false alarm                                              100.0                      100.0                      100.0                      100.0
+Boundary score                                              -19.3                       34.9                     -100.0                      -54.2
+Songs found in one piece                                     40.6                       96.7                       40.2                       74.5
+Trust (mean of the Trust rows)                               71.6                       98.2                       67.1                       87.3
+
+                                        ByteCover2x pipe no-fast          Re-MOVE (a) 120s          Re-MOVE (c) 120s          Re-MOVE (b) 180s
+Overall                                                     78.6                       7.6                      38.7                      10.7
+Time labelled correctly                                     95.7                      62.5                      80.5                      59.1
+Database songs found                                        88.2                      76.4                      76.4                      88.2
+Songs outside the database flagged                          92.9                       0.0                      79.5                      20.5
+No misidentification                                       100.0                      54.5                     100.0                     100.0
+No false alarm                                             100.0                     -26.8                     -21.9                     -52.4
+Boundary score                                              33.1                     -82.6                     -52.3                    -100.0
+Songs found in one piece                                    90.4                      46.5                      81.2                      56.5
+Trust (mean of the Trust rows)                              95.4                      33.3                      62.9                      43.1
+
+                                        Re-MOVE (a) 180s  Re-MOVE (c) 180s  hashprint (a) 6s  hashprint (c) 6s
+Overall                                              8.0              42.6              19.0              45.5
+Time labelled correctly                             60.7              80.1              64.0              85.4
+Database songs found                                81.9              64.6              70.8              70.8
+Songs outside the database flagged                   0.0              86.6               0.0              92.9
+No misidentification                               100.0             100.0             -60.0              36.5
+No false alarm                                     -21.9              58.1              18.2              55.2
+Boundary score                                    -100.0             -57.3              10.3             -10.7
+Songs found in one piece                            43.5              72.0              28.4              56.5
+Trust (mean of the Trust rows)                      44.1              77.9              18.6              68.2
+
+                                        hashprint (b) 20s  hashprint (a) 20s  hashprint (c) 20s
+Overall                                              12.5               10.6               55.1
+Time labelled correctly                              68.4               65.4               86.6
+Database songs found                                 76.4               70.8               70.8
+Songs outside the database flagged                   67.0                0.0               92.9
+No misidentification                               -114.5             -114.5              100.0
+No false alarm                                       16.8               46.7               87.6
+Boundary score                                      -48.8              -28.3              -29.1
+Songs found in one piece                             47.3               37.6               74.5
+Trust (mean of the Trust rows)                       25.7               16.6               87.6
+
+  X-native = (b): the model alone, bpwr-10 over shingle windows at 30 s hop (CLEWS and CoverHunterC 120 s windows of 20 s shingles at 5 s hop; CQTNet, DVINet+, ByteCover2x one 150 s shingle per window), distance min over arrangements; song if d < t1, Unknown if t1 <= d < t2, else Not Singing.
+  (a) the model alone, one threshold: song if d < t, else Not Singing (null maps to Not Singing).
+  (c) the model's distance + our singing head -- borrows our singing head: song if d < t, else Unknown/Not Singing from our smoothed v0.6.0 singing state, through range_eval.final_timeline.
+  'NNs' = the same with NN-second windows (CLEWS and CoverHunterC: 20 s windows at 5 s hop, one shingle per window).
+  pipe no-fast = X-in-pipeline with the 5 s fast-lock context off.
+  Re-MOVE-native and hashprint-native have no in-pipeline column: Re-MOVE = 120 s windows at 30 s hop (180 s in the footer), 1 - cosine of the window's embedding against each arrangement's whole-recording embedding (setlist_id); hashprint = 6 s windows at 3 s hop (20 s at 5 s hop in the footer), 1 - max bit agreement over reference offsets and +-4 quarter-tone shifts; both min over arrangements, then the same (b)/(a)/(c) rules.
+  X-in-pipeline: the model's embeddings replace ours in Stage-1 (DB rows and VOD steps; windows of the model's own shingle length, 20 s or 150 s, centred on the 8 s ones and clamped at the audio ends; fast-lock 5 s padded to the shingle length with the model's pad mode, a handicap for every model); Stage-2, tracker, singing head and refine are v0.7.2's (the singing head is ours in these columns too).
+
+v0.7.2 matches README: True [80.5, 96.1, 94.4, 92.9, 100.0, 100.0, 34.9, 93.7]
+
+=== CLEWS (clews): shingle 20 s, native hop 30 s, distance nsqeuc ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  v0.7.2: as shipped (configs/site_timelines.json), tuned on A1+A2 with scripts/tune.py's grid, max mean right.
+  CLEWS-native: bpwr-10 song distance (min over arrangements) per 120 s/30 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 1.0940, t2 1.9630, right 0.6546); (a) one quantile (0.5719); (c) one quantile (0.5371) + our smoothed singing state.
+  CLEWS-in-pipeline: s1 mapped affinely so the model's (median top-1 s1 on hand Not-Singing steps, median right-song s1 on DB-song steps) at ctx 8 land on ours (0.4452, 0.8999) -> (0.6817, 0.8219); then the tracker was picked from 10 configs around v0.7.2's by max mean right: v0.7.2 as is (right 0.9603); fast-lock off: {} (right 0.9603).
+Cost (median of alternating runs, range in brackets; torch fp32 on CPU, one thread):
+  ours v0.6.0: 1.33M params (+25k singing head), 128-d, per 8 s window: GPU 0.15 ms (0.14-0.24, n=5) at batch 16, 2.26 ms (2.21-2.30, n=5) at batch 1; CPU 1-thread torch 11.90 ms (11.72-11.97, n=5) + frontend 0.68 ms (0.67-0.77, n=5); release ONNX QUInt8 CPU 1-thread 9.19 ms (README). DB 70 MB on disk (whole release npz incl. Stage-2 tracks; Stage-1 int8 matrix 21 MB).
+  CLEWS dvi-clews: 196.79M params (+2.75M CQT kernel elems), 1024-d, per 20 s window (CQT inside): GPU 3.55 ms (3.33-4.02, n=5) at batch 16, 12.86 ms (10.31-16.22, n=5) at batch 1; CPU 1-thread 687.27 ms (676.57-703.23, n=5) (CQT 39.61 ms (39.21-40.63, n=5), network 650.45 ms (640.14-668.21, n=5)). Checkpoint 2373 MB, weights 798 MB.
+    native DB (20 s shingles at 30/5 s hop of all 1376 arrangements, fp16): 131 MB; per-row DB for the in-pipeline column (164277 x 1024 fp16): 336 MB.
+    full embed run (batch 16, GPU): 243099 windows in 18.0 min (4.45 ms/window incl. decode), peak alloc 1938 MiB.
+  CLEWS-native per hour of stream: 720 shingles of 20 s (5 s hop) -> CPU 1-thread 495 s of embedding, plus bpwr against 1376 arrangements per window.
+  CLEWS-in-pipeline per hour: 1800 steps x 2 windows (20 s grid + 5 s fast-lock padded) -> CPU 1-thread 2474 s; plus our 8 s model for the singing head, counted separately.
+
+=== CQTNet (cqtnet): shingle 150 s, native hop 30 s, distance cos ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  CQTNet-native: bpwr-10 song distance (min over arrangements) per 150 s/30 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 0.3498, t2 0.3498, right 0.6019); (a) one quantile (0.3498); (c) one quantile (0.3534) + our smoothed singing state.
+  CQTNet-in-pipeline: s1 mapped affinely so the model's (median top-1 s1 on hand Not-Singing steps, median right-song s1 on DB-song steps) at ctx 8 land on ours (0.4905, 0.6890) -> (0.6817, 0.8219); then the tracker was picked from 10 configs around v0.7.2's by max mean right: v0.7.2 as is (right 0.9569); fast-lock off: {} (right 0.9569).
+  CQTNet dvi-cqtnet: 5.08M params (+2.75M CQT kernel elems), 300-d, per 150 s window (CQT inside): GPU 5.79 ms (5.41-5.83, n=5) at batch 16, 6.02 ms (5.97-6.15, n=5) at batch 1; CPU 1-thread 478.04 ms (473.48-481.25, n=5) (CQT 288.86 ms (287.29-291.71, n=5), network 195.34 ms (192.47-199.07, n=5)). Checkpoint 433 MB, weights 152 MB.
+    native DB (150 s shingles at 30/30 s hop of all 1376 arrangements, fp16): 4 MB; per-row DB for the in-pipeline column (164277 x 300 fp16): 99 MB.
+  CQTNet-native per hour of stream: 120 shingles of 150 s (30 s hop) -> CPU 1-thread 57 s of embedding, plus bpwr against 1376 arrangements per window.
+  CQTNet-in-pipeline per hour: 1800 steps x 2 windows (150 s grid + 5 s fast-lock padded) -> CPU 1-thread 1721 s; plus our 8 s model for the singing head, counted separately.
+
+=== DVINet+ (dvinetp): shingle 150 s, native hop 30 s, distance cos ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  DVINet+-native: bpwr-10 song distance (min over arrangements) per 150 s/30 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 0.1983, t2 0.1983, right 0.6069); (a) one quantile (0.1983); (c) one quantile (0.1597) + our smoothed singing state.
+  DVINet+-in-pipeline: s1 mapped affinely so the model's (median top-1 s1 on hand Not-Singing steps, median right-song s1 on DB-song steps) at ctx 8 land on ours (0.6339, 0.8499) -> (0.6817, 0.8219); then the tracker was picked from 10 configs around v0.7.2's by max mean right: {'strong_lock_peak_z': 3.6, 'confirm_lock_peak_z': 3.0500000000000003} (right 0.9771); fast-lock off: {'strong_lock_peak_z': 3.6, 'confirm_lock_peak_z': 3.0500000000000003} (right 0.9771).
+  DVINet+ dvi-dvinetp: 11.47M params (+2.75M CQT kernel elems), 512-d, per 150 s window (CQT inside): GPU 7.41 ms (7.16-7.83, n=5) at batch 16, 10.38 ms (7.23-11.36, n=5) at batch 1; CPU 1-thread 747.34 ms (734.53-753.49, n=5) (CQT 302.73 ms (290.34-307.76, n=5), network 449.21 ms (435.19-454.19, n=5)). Checkpoint 149 MB, weights 57 MB.
+    native DB (150 s shingles at 30/30 s hop of all 1376 arrangements, fp16): 7 MB; per-row DB for the in-pipeline column (164277 x 512 fp16): 168 MB.
+  DVINet+-native per hour of stream: 120 shingles of 150 s (30 s hop) -> CPU 1-thread 90 s of embedding, plus bpwr against 1376 arrangements per window.
+  DVINet+-in-pipeline per hour: 1800 steps x 2 windows (150 s grid + 5 s fast-lock padded) -> CPU 1-thread 2690 s; plus our 8 s model for the singing head, counted separately.
+
+=== CoverHunterC (coverhunterc): shingle 20 s, native hop 30 s, distance cos ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  CoverHunterC-native: bpwr-10 song distance (min over arrangements) per 120 s/30 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 0.2313, t2 0.2313, right 0.5466); (a) one quantile (0.2313); (c) one quantile (0.2313) + our smoothed singing state.
+  CoverHunterC-in-pipeline: s1 mapped affinely so the model's (median top-1 s1 on hand Not-Singing steps, median right-song s1 on DB-song steps) at ctx 8 land on ours (0.7387, 0.7428) -> (0.6817, 0.8219); then the tracker was picked from 10 configs around v0.7.2's by max mean right: v0.7.2 as is (right 0.9603); fast-lock off: {} (right 0.9603).
+  CoverHunterC dvi-coverhunterc: 2.23M params (+3.15M CQT kernel elems), 128-d, per 20 s window (CQT inside): GPU 0.83 ms (0.79-0.95, n=5) at batch 16, 6.81 ms (6.76-7.18, n=5) at batch 1; CPU 1-thread 43.19 ms (42.41-46.13, n=5) (CQT 23.77 ms (22.07-24.63, n=5), network 20.18 ms (19.88-22.74, n=5)). Checkpoint 347 MB, weights 124 MB.
+    native DB (20 s shingles at 30/5 s hop of all 1376 arrangements, fp16): 16 MB; per-row DB for the in-pipeline column (164277 x 128 fp16): 42 MB.
+  CoverHunterC-native per hour of stream: 720 shingles of 20 s (5 s hop) -> CPU 1-thread 31 s of embedding, plus bpwr against 1376 arrangements per window.
+  CoverHunterC-in-pipeline per hour: 1800 steps x 2 windows (20 s grid + 5 s fast-lock padded) -> CPU 1-thread 155 s; plus our 8 s model for the singing head, counted separately.
+
+=== ByteCover2x (bytecover2x): shingle 150 s, native hop 30 s, distance cos ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  ByteCover2x-native: bpwr-10 song distance (min over arrangements) per 150 s/30 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 0.4913, t2 0.5024, right 0.5901); (a) one quantile (0.5168); (c) one quantile (0.4302) + our smoothed singing state.
+  ByteCover2x-in-pipeline: s1 mapped affinely so the model's (median top-1 s1 on hand Not-Singing steps, median right-song s1 on DB-song steps) at ctx 8 land on ours (0.2334, 0.5673) -> (0.6817, 0.8219); then the tracker was picked from 10 configs around v0.7.2's by max mean right: v0.7.2 as is (right 0.9771); fast-lock off: {} (right 0.9771).
+  ByteCover2x dvi-bytecover2x: 202.28M params (+2.75M CQT kernel elems), 1536-d, per 150 s window (CQT inside): GPU 11.03 ms (10.41-11.68, n=5) at batch 16, 15.15 ms (10.67-17.01, n=5) at batch 1; CPU 1-thread 1058.24 ms (1041.27-1082.45, n=5) (CQT 249.70 ms (248.53-252.20, n=5), network 817.07 ms (807.42-832.99, n=5)). Checkpoint 2439 MB, weights 820 MB.
+    native DB (150 s shingles at 30/30 s hop of all 1376 arrangements, fp16): 20 MB; per-row DB for the in-pipeline column (164277 x 1536 fp16): 505 MB.
+  ByteCover2x-native per hour of stream: 120 shingles of 150 s (30 s hop) -> CPU 1-thread 127 s of embedding, plus bpwr against 1376 arrangements per window.
+  ByteCover2x-in-pipeline per hour: 1800 steps x 2 windows (150 s grid + 5 s fast-lock padded) -> CPU 1-thread 3810 s; plus our 8 s model for the singing head, counted separately.
+
+=== Re-MOVE (remove): native window 120 s at 30 s hop, distance cos (benchmarks/remove/remove.py lsre) ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  Re-MOVE-native: whole-reference crema-PCP embedding vs the window's embedding, 1 - cosine (setlist_id), min over a song's arrangements, per 120 s/30 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 0.2529, t2 0.3261, right 0.6483); (a) one quantile (0.2642); (c) one quantile (0.2529) + our smoothed singing state.
+Cost (median of 5 alternating runs, range in brackets; CPU, one thread):
+  Re-MOVE: 2.26M params + crema chord model 0.43M (CQT front end pumpp/librosa, no learned kernel), 256-d; per 120 s window (audio in RAM -> embedding), tensorflow-cpu 2.2.0, one thread: 1265 ms (1263-1306, n=5) (crema-PCP 1125 ms (1120-1140, n=5), Re-MOVE 149 ms (149-156, n=5)).
+  Re-MOVE-native per hour of stream: 120 windows of 120 s (30 s hop) -> about 152 s on one thread recomputing each window (PCP once per stream and the head per window is cheaper); matching = one 256-d dot product per arrangement. Reference DB: 1376 x 256 float32 = 1.4 MB.
+
+=== hashprint (hashprint): native window 6 s at 3 s hop, distance 1-agreement (benchmarks/hashprint/hashprint.py lsre) ===
+How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):
+  hashprint-native: 1 - max bit agreement over reference offsets and 9 pitch shifts (B=3 search, top 20 rescored at B=1), min over a song's arrangements, per 6 s/3 s window; t1/t2 = the pair of 61 pooled distance quantiles maximising mean right (t1 0.3891, t2 0.4125, right 0.7362); (a) one quantile (0.3954); (c) one quantile (0.3891) + our smoothed singing state.
+Cost (median of 5 alternating runs, range in brackets; CPU, one thread):
+  hashprint: 64 filters x 2420 dims (121 CQT bins x 20 frames) = 154,880 coefficients (+1.67M CQT kernel elems), 64 bits per 12.3 ms frame; per 6 s window (388 hashprints), torch CPU one thread: 14.1 ms (14.0-15.9, n=5) (CQT 12.6 ms (12.4-12.8, n=5), filters + delta 1.6 ms (1.5-1.6, n=5)).
+  hashprint-native search (not on CPU): against 1376 arrangements' 9 pitch-shifted hashprint sequences, GPU (RTX 4070 Ti) B=3 pre-search about 50 ms per 6 s window and 120 ms per 20 s window, plus the B=1 rescoring of the top 20 (about 0.05 s per 6 s window, 0.3 s per 20 s window); wall times from the LSRE run logs, one run, GPU shared with the host.
+  Reference DB: 26,847,861 hashprints x 9 shifts x 8 bytes = 1.93 GB.
+

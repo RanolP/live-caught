@@ -1,0 +1,24 @@
+[project]
+name = "live-caught-remove"
+version = "0.0.0"
+description = "Environment of the Re-MOVE baseline (furkanyesiler/setlist_id) and its crema-PCP input (crema 0.1.0 chord model, pumpp 0.3.2 CQT). Pins follow setlist_id's requirements.txt; crema/pumpp are the 2017-10-12 releases."
+requires-python = "==3.8.*"
+dependencies = [
+    "tensorflow-cpu==2.2.0",
+    "keras==2.3.1",
+    "librosa==0.6.2",
+    "numba==0.48.0",
+    "h5py==2.10.0",
+    "numpy==1.18.5",
+    "scipy==1.4.1",
+    "resampy==0.2.2",
+    "pumpp==0.3.2",
+    "scikit-learn==0.22.2.post1",
+    "jams==0.3.4",
+    "mir_eval==0.6",
+    "six",
+    "protobuf==3.20.3",  # tensorflow 2.2 protos need protobuf < 4
+]
+
+[tool.uv]
+package = false

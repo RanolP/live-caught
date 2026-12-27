@@ -1,0 +1,6 @@
+{
+ "checkpoint_bytes": 148790640,
+ "weights_bytes": 56951768,
+ "ref_native_bytes": 6642816,
+ "db_rows_bytes": 168219776
+}

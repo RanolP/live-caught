@@ -1,0 +1,33 @@
+{
+ "runs": 5,
+ "filters": 64,
+ "filter_dims": 2420,
+ "filter_coefs": 154880,
+ "cqt_kernel_elems": 1665906,
+ "hashprints_per_window": 388,
+ "cpu1_6s": {
+  "median_ms": 14.099891999649117,
+  "min": 13.977770000565215,
+  "max": 15.871855999648687,
+  "n": 5
+ },
+ "cpu1_6s_cqt_only": {
+  "median_ms": 12.638869000511477,
+  "min": 12.406854999426287,
+  "max": 12.79238200004329,
+  "n": 5
+ },
+ "cpu1_6s_hash_only": {
+  "median_ms": 1.5647639993403573,
+  "min": 1.5354339993791655,
+  "max": 1.5982549994078,
+  "n": 5
+ },
+ "torch": "2.15.0+cu132",
+ "ref_hashprint_bytes": 1933045992,
+ "lines": [
+  "hashprint: 64 filters x 2420 dims (121 CQT bins x 20 frames) = 154,880 coefficients (+1.67M CQT kernel elems), 64 bits per 12.3 ms frame; per 6 s window (388 hashprints), torch CPU one thread: 14.1 ms (14.0-15.9, n=5) (CQT 12.6 ms (12.4-12.8, n=5), filters + delta 1.6 ms (1.5-1.6, n=5)).",
+  "hashprint-native search (not on CPU): against 1376 arrangements' 9 pitch-shifted hashprint sequences, GPU (RTX 4070 Ti) B=3 pre-search about 50 ms per 6 s window and 120 ms per 20 s window, plus the B=1 rescoring of the top 20 (about 0.05 s per 6 s window, 0.3 s per 20 s window); wall times from the LSRE run logs, one run, GPU shared with the host.",
+  "Reference DB: 26,847,861 hashprints x 9 shifts x 8 bytes = 1.93 GB."
+ ]
+}

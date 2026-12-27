@@ -104,7 +104,7 @@ Streams: 4-person **Yamaha SYNCROOM** collab (`Collab Group C`, solo + rap duets
 
 ### M6 — Stage-3 Bidirectional Slope-1 Stream Tracker & Boundary Timing Benchmark (`v0.4.0`)
 - **Motivation**: In continuous 60-minute singing streams, quiet acoustic/piano intros and loud choruses/bridges can briefly drop the active song out of Stage-1 Top-6, causing late starts, early cutoffs, or song splits; meanwhile 16s sliding windows overlap intros by `4–12s` and pull raw `start_s` too early.
-- **Implementation (`src/live_caught/tracking.py`, `benchmarks/bench_stream_timing.py`)**:
+- **Implementation (`src/live_caught/tracking.py`, `benchmarks/stream-timing/run.py`)**:
   1. **Online Forward Stage-3 Tracking (`Stage3StreamTracker`)**: 2-window lock confirmation (prevents 1-window talk FPs), strict `±8s` slope-1 verification of the locked song, and internal 16s quiet-interlude bridging (never emits trailing miss windows).
   2. **Peak-Anchored Multi-Arrangement Backward Intro Tracking**: anchors on the highest-`peak_z` window so all arrangements (`Original` + `Karaoke MR`) get exact offsets, then walks backward along `offset_s - Δt` using Global-Argmax Slope-1 Geometric Lock (`|off - pred_off| <= 2.5s`, exact key, `peak_z >= 1.25`).
   3. **Interior `t_zero` Boundary Snapping**: estimates `t_zero = median(start_s - offset_s)` from high-confidence interior windows (`offset_s >= 8s`, `peak_z >= 2.2`) to eliminate sliding-window early-start bias and trim trailing overshoot.
@@ -190,3 +190,22 @@ Result:
 - Offline: `8Xlc9NOKjMY` gains one false segment, which takes `no_false` from 100 to 84.3, or 80.6 after refinement.
 
 The public site therefore stays on raw Stage 2. `STAGE2_ZERO_MEAN` defaults to False.
+
+## 8. Same-DB Baselines: CLEWS and four other public models — 2026-12-18
+CLEWS (Sony, ICML 2025) is the strongest public setlist-identification model on the ASID benchmark, which is unavailable to us (`docs/prior-work.md` A4). We ran it, and the other four models of the Zenodo bundle 15045900 (CQTNet, DVINet+, CoverHunterC, ByteCover2x), under our own conditions: the v0.6.0 DB (912 songs, 1,376 arrangements), the dev VODs `3TCowdo4WN4` and `8Xlc9NOKjMY`, and the LiveSingRangeEval scorer.
+
+| Row | v0.7.2 | CLEWS alone | CLEWS in our pipeline |
+|---|---|---|---|
+| Overall | 80.5 | 44.4 | 82.0 |
+| Database songs found | 94.4 | 93.8 | 100.0 |
+| No false alarm | 100.0 | 100.0 | 100.0 |
+| Boundary score | 34.9 | -98.1 | 34.9 |
+
+Label correction, 2026-12-27: 5688.6-5950.5 s of `8Xlc9NOKjMY` was labelled Unknown Song and is 야화 (`7d5c6bc3-df3a-46af-97c3-384c08fa3c88`), a DB song. The table uses the corrected label. On the old one the Overall row read 82.4, 33.5, 73.5.
+
+- Alone, none of the five models exceeds 44.4 Overall (CLEWS 44.4, CQTNet 20.7, CoverHunterC -0.5, DVINet+ 20.1, ByteCover2x 17.1): a 120 s or 150 s window cannot place song boundaries.
+- Swapping only the Stage-1 embeddings in our pipeline gives 78.6 to 82.0. CLEWS and CoverHunterC beat v0.7.2 there because they find 야화 and v0.7.2 does not. Refine, Stage-2 and the singing head dominate the final ranges, so those columns barely separate the models.
+- CLEWS costs 196.8M params and 687 ms per 20 s window on one CPU thread; ours is 1.33M params and 12.6 ms per 8 s window in the same torch fp32 harness, frontend included (9.19 ms as the shipped ONNX INT8 encoder).
+- Every threshold was picked on the two scored VODs, so these are dev numbers.
+
+Method, all columns, per-model cost, caveats and the reproduction commands: `benchmarks/same-db-baselines/README.md`.

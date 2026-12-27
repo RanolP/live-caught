@@ -12,7 +12,7 @@ data/tuning_cache/<video_id>/timeline.json); the exported web/public/timelines/*
 Segments carry song_id/start_s/end_s/confidence; titles come from the --works catalog.
 
 Usage:
-  uv run python benchmarks/bench_stream_timing.py \
+  uv run python benchmarks/stream-timing/run.py \
       --pred data/tuning_cache/<ID>/timeline.json \
       --gt-jsonl data/vod_timelines.jsonl \
       --video-id <ID> --slice-start-s 9207 --slice-end-s 12807

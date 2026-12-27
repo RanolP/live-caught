@@ -1,0 +1,29 @@
+{
+ "runs": 5,
+ "params_crema": 433326,
+ "params_remove": 2260481,
+ "emb_dim": 256,
+ "cpu1_120s": {
+  "median_ms": 1264.9888699997973,
+  "min": 1263.063111999145,
+  "max": 1305.9643910000887,
+  "n": 5
+ },
+ "cpu1_120s_pcp_only": {
+  "median_ms": 1125.0178840000444,
+  "min": 1120.0181820004218,
+  "max": 1140.445744000317,
+  "n": 5
+ },
+ "cpu1_120s_net_only": {
+  "median_ms": 149.01102600015292,
+  "min": 148.7067969992495,
+  "max": 156.36009300033038,
+  "n": 5
+ },
+ "tensorflow": "2.2.0",
+ "lines": [
+  "Re-MOVE: 2.26M params + crema chord model 0.43M (CQT front end pumpp/librosa, no learned kernel), 256-d; per 120 s window (audio in RAM -> embedding), tensorflow-cpu 2.2.0, one thread: 1265 ms (1263-1306, n=5) (crema-PCP 1125 ms (1120-1140, n=5), Re-MOVE 149 ms (149-156, n=5)).",
+  "Re-MOVE-native per hour of stream: 120 windows of 120 s (30 s hop) -> about 152 s on one thread recomputing each window (PCP once per stream and the head per window is cheaper); matching = one 256-d dot product per arrangement. Reference DB: 1376 x 256 float32 = 1.4 MB."
+ ]
+}
