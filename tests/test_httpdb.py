@@ -304,6 +304,23 @@ class TestHttpVectorDB(unittest.TestCase):
                     self.assertEqual(hits[0].semitone, -3)
                     self.assertAlmostEqual(hits[0].offset_s, 4.0, delta=0.4)
 
+    def test_stage1_score_map_reaches_http_client(self) -> None:
+        """A calibrated DB exported without its score map would report scores below the tracker's thresholds."""
+        db, cat, truth = _make_synthetic_db(n_songs=12, seed=5)
+        cfg = HttpDBConfig(pq_k=64, pq_train_samples=256, pq_iters=5, kmeans_iters=5, cohort_size=64)
+        q, offs = truth[3][0][2:8], np.arange(6, dtype=np.float32) * 2.0
+        hits = []
+        for scale, offset in ((1.0, 0.0), (0.895, 0.1575)):
+            db.s1_scale, db.s1_offset = scale, offset
+            with tempfile.TemporaryDirectory() as tmp:
+                build_http_db(db, cat, tmp, config=cfg)
+                with HttpVectorDB(tmp) as client:
+                    hits.append(client.search_stage1(q, offs, nprobe=2, top_k=5))
+        plain, mapped = hits
+        self.assertEqual([c.song_idx for c in plain], [c.song_idx for c in mapped])
+        for a, b in zip(plain, mapped):
+            self.assertAlmostEqual(b.raw_score, 0.895 * a.raw_score + 0.1575, places=5)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1020,6 +1020,7 @@ def build_http_db(
         "format": FORMAT_VERSION,
         "version": version_tag,
         **({"model_id": db.model_id} if getattr(db, "model_id", None) else {}),
+        **({"s1_map": [db.s1_scale, db.s1_offset]} if (db.s1_scale, db.s1_offset) != (1.0, 0.0) else {}),
         "built_at_epoch": int(time.time()),
         "build_seconds": round(time.perf_counter() - t0, 2),
         "stats": {
@@ -1178,6 +1179,8 @@ class HttpVectorDB:
         self._s2_dir_cache = _BoundedLRU(s2_dir_cache_pages)
         self._s2_cache = _BoundedLRU(s2_song_cache_items)
         self._n_songs = int(self.manifest["stats"]["songs"])
+        # reported raw_score = scale * score + offset, as in ExternalVectorDB; ranking uses the unmapped score
+        self.s1_scale, self.s1_offset = self.manifest.get("s1_map", (1.0, 0.0))
 
     def close(self) -> None:
         self.transport.close()
@@ -1413,7 +1416,7 @@ class HttpVectorDB:
                         song_idx=sid,
                         arr_local=arr_l,
                         coarse_offset_s=off,
-                        raw_score=r_sc,
+                        raw_score=self.s1_scale * r_sc + self.s1_offset,
                         csls_score=c_sc,
                         inliers=inliers,
                     )
