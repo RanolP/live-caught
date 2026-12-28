@@ -16,6 +16,8 @@ from live_caught.dbbuild import source_key
 ROOT = Path(__file__).resolve().parents[1]
 EXCLUSIONS = ROOT / "eval/training_exclusions.json"
 ACAPPELLA_TEST = ROOT / "eval/acappella_test.json"
+# Regression checks from chzzk VOD 16880991 (docs/encoder-training-plan.md): サムライハート, 言って。
+REPORTED = {"380d79de-ee56-4e91-92e3-caedcac6f6b2", "e3532518-1204-43a8-afeb-29e6a29567c5"}
 
 
 def discover_eval_song_ids(cat: SongCatalog) -> set[str]:
@@ -133,6 +135,7 @@ def main() -> None:
         "gt2": label_ids(ROOT / "artifacts/cycle2/gt2"),
         "gt3": label_ids(ROOT / "artifacts/cycle3/gt3"),
         "discover_eval_song_ids": discover_eval_song_ids(cat),
+        "reported": REPORTED,
     }
     seed = set.union(*seeds.values())
     works, sources = catalog_closure(seed, cat)

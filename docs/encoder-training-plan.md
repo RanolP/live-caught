@@ -347,4 +347,24 @@ The user chose B3 as the release encoder ("B3 좋다.") without the second lock,
 - **ONNX:** full dynamic quantization of this architecture fails the parity gate (0.9976 on random probes, 0.917 on the worst of 230 stream windows). Per-channel weights do not help. `export_onnx.py` keeps the first blocks, the neck, the pooling and the head in float32; one thread needs the same time.
 - **Licence:** the training mix has DeFormer (CC BY-NC 4.0) vocals, so the weights and the DB made with them are for non-commercial use.
 - **Live site:** `build_http_db` writes the DB's Stage-1 score map to `manifest.json` as `s1_map`, and `HttpVectorDB` applies it to the reported score. The page at `/db/` only checks range requests and shows no search score.
-- **chan-necessity reads the live `/db/`:** its userscript (`apps/monkey-script/src/live-caught/assets.ts`) pins the v0.7.2 encoder but takes the DB from `https://ranolp.github.io/live-caught/db/`, which has no version in the path. Putting the v0.8.0 DB there breaks song matching in every installed copy, because the two encoders' vectors do not match. So `/db/` stays on v0.7.2, and v0.7.2 and v0.8.0 also have their own paths, `/db/v0.7.2/` and `/db/v0.8.0/` (`DB_VERSIONS` in `deploy-db-pages.yml`). Its TypeScript DB reader must also apply `s1_map`.
+- **chan-necessity reads the live `/db/`:** its userscript (`apps/monkey-script/src/live-caught/assets.ts`) pins the v0.7.2 encoder but takes the DB from `https://ranolp.github.io/live-caught/db/`, which has no version in the path. Putting the v0.8.0 DB there breaks song matching in every installed copy, because the two encoders' vectors do not match. So `/db/` stays on v0.7.2, and v0.7.2 and v0.8.0 also have their own paths, `/db/v0.7.2/` and `/db/v0.8.0/` (`DB_VERSIONS` in `deploy-db-pages.yml`). Its TypeScript DB reader must also apply `s1_map`, and accept 32-byte vectors: `/db/v0.8.0/` uses `pq_m` 32 since 2026-12-28, when nothing used it yet, while `/db/v0.7.2/` and `/db/` keep 16.
+
+## Inputs for the next training: v0.8.0 regressions on a new VOD (reported 2026-12-28)
+
+chan-necessity ran v0.7.2 and v0.8.0 on the same audio of https://chzzk.naver.com/video/16880991. Times are VOD seconds. "Song zero" is `start_s - songPos_s`, where second 0 of the original falls in the VOD. The true values were measured there from the audio against the DB chroma, not taken from a model.
+
+| Song | True song zero | v0.7.2 | v0.8.0 |
+| --- | --- | --- | --- |
+| 言って。 (`e3532518`) | 689.4 | locks at 711.2, song zero 689.4 | locks at 689.6, song zero 606.8 until 733.6 (82.6 s off); 689.4 from 762.8 on |
+| サムライハート (`380d79de`) | 396.4 karaoke, 390.0 MV, 400.0 New Version | locks at 390.6 | locks at 414.6 (24 s later), song zero 400.0, right for New Version; unknown before that |
+
+- **言って。 repeats itself at that distance.** In the DB, its first 36 s of vectors match the part 82 s later better than any other lag of 10 s or more: cosine 0.693 with v0.8.0 vectors (median lag 0.361), 0.857 with v0.6.0 vectors (0.438). So the 82.6 s error is most likely the second verse taken for the first. v0.8.0 vectors separate the two better than v0.6.0 ones, so a worse encoder is not the likely cause. The earlier lock, made before the verses differ, is the first thing to test.
+- **サムライハート has no explanation yet.** Encoder, start net, DB and score map were not separated.
+- One VOD only. 変わらないもの (3243-3276.8) and Blueming (3457-3495.6, 3531-3615), new in v0.8.0, are unverified: do not use them as labels.
+
+What the next run does with this:
+
+1. Keep both songs (`eval/training_exclusions.json` now holds both) and this VOD out of training and use them as a check: song zero within 2 s for 言って。, lock no later than 390.6 for サムライハート.
+2. Report song-position error next to the song-name score. The current gates count a right name at a wrong position as right.
+3. Before training, replay the VOD with one part swapped at a time (encoder and its DB, start net, score map) to find which one causes each regression.
+4. Do not add same-song repeats as negatives to fix the position: that crashed Top-1 from 93.3% to 66.7% before (`docs/experiments.md:31`). Try the tracker first: when a later step of the same song fits another offset better, move the position and correct the part already reported.
