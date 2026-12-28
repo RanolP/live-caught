@@ -1,0 +1,258 @@
+{
+ "3TCowdo4WN4": {
+  "keep_reads": {
+   "steps": 2813,
+   "db_total_mb": 18.0,
+   "open_kb": 410.9,
+   "kb_per_step": {
+    "mean": 6.1,
+    "median": 0.0,
+    "p95": 37.0
+   },
+   "stage1_kb_per_step": 1.6,
+   "stage2_kb_per_step": 4.5,
+   "requests_per_step": 0.36,
+   "mb_per_minute": 0.18,
+   "mb_total": 17.0,
+   "lookup_ms_per_step": {
+    "mean": 24.2,
+    "p95": 28.5
+   },
+   "mb_per_minute_by_10min": [
+    0.92,
+    0.38,
+    0.11,
+    0.05,
+    0.09,
+    0.07,
+    0.02,
+    0.03,
+    0.03,
+    0.02
+   ],
+   "cache_hit_rate": 0.796,
+   "resident_mb": 18.82
+  },
+  "no_keep_reads": {
+   "steps": 2813,
+   "db_total_mb": 18.0,
+   "open_kb": 410.9,
+   "kb_per_step": {
+    "mean": 303.6,
+    "median": 260.2,
+    "p95": 789.1
+   },
+   "stage1_kb_per_step": 198.0,
+   "stage2_kb_per_step": 105.6,
+   "requests_per_step": 12.19,
+   "mb_per_minute": 9.11,
+   "mb_total": 854.1,
+   "lookup_ms_per_step": {
+    "mean": 24.5,
+    "p95": 28.8
+   },
+   "mb_per_minute_by_10min": [
+    7.31,
+    10.07,
+    7.17,
+    10.0,
+    7.63,
+    6.79,
+    10.29,
+    10.25,
+    12.55,
+    8.9
+   ],
+   "cache_hit_rate": 0.796,
+   "resident_mb": 2.01
+  },
+  "labelled_song_recall": {
+   "8s": {
+    "windows": 296,
+    "exact": {
+     "first": 0.699,
+     "in_candidates": 0.848
+    },
+    "http_nprobe2": {
+     "first": 0.436,
+     "in_candidates": 0.652
+    },
+    "http_nprobe8": {
+     "first": 0.537,
+     "in_candidates": 0.77
+    },
+    "http_nprobe16": {
+     "first": 0.551,
+     "in_candidates": 0.787
+    }
+   },
+   "16s": {
+    "windows": 284,
+    "exact": {
+     "first": 0.873,
+     "in_candidates": 0.933
+    },
+    "http_nprobe2": {
+     "first": 0.69,
+     "in_candidates": 0.87
+    },
+    "http_nprobe8": {
+     "first": 0.768,
+     "in_candidates": 0.908
+    },
+    "http_nprobe16": {
+     "first": 0.771,
+     "in_candidates": 0.901
+    }
+   },
+   "24s": {
+    "windows": 275,
+    "exact": {
+     "first": 0.927,
+     "in_candidates": 0.956
+    },
+    "http_nprobe2": {
+     "first": 0.764,
+     "in_candidates": 0.905
+    },
+    "http_nprobe8": {
+     "first": 0.815,
+     "in_candidates": 0.927
+    },
+    "http_nprobe16": {
+     "first": 0.825,
+     "in_candidates": 0.916
+    }
+   }
+  }
+ },
+ "8Xlc9NOKjMY": {
+  "keep_reads": {
+   "steps": 3272,
+   "db_total_mb": 18.0,
+   "open_kb": 410.9,
+   "kb_per_step": {
+    "mean": 5.3,
+    "median": 0.0,
+    "p95": 34.2
+   },
+   "stage1_kb_per_step": 1.4,
+   "stage2_kb_per_step": 3.9,
+   "requests_per_step": 0.32,
+   "mb_per_minute": 0.16,
+   "mb_total": 17.2,
+   "lookup_ms_per_step": {
+    "mean": 24.3,
+    "p95": 28.7
+   },
+   "mb_per_minute_by_10min": [
+    0.9,
+    0.43,
+    0.22,
+    0.1,
+    0.02,
+    0.03,
+    0.01,
+    0.0,
+    0.0,
+    0.01,
+    0.01
+   ],
+   "cache_hit_rate": 0.78,
+   "resident_mb": 18.9
+  },
+  "no_keep_reads": {
+   "steps": 3272,
+   "db_total_mb": 18.0,
+   "open_kb": 410.9,
+   "kb_per_step": {
+    "mean": 334.8,
+    "median": 303.6,
+    "p95": 826.7
+   },
+   "stage1_kb_per_step": 225.5,
+   "stage2_kb_per_step": 109.3,
+   "requests_per_step": 13.17,
+   "mb_per_minute": 10.04,
+   "mb_total": 1095.6,
+   "lookup_ms_per_step": {
+    "mean": 24.7,
+    "p95": 29.0
+   },
+   "mb_per_minute_by_10min": [
+    7.24,
+    7.91,
+    8.52,
+    13.04,
+    8.1,
+    10.59,
+    9.28,
+    13.3,
+    11.77,
+    14.49,
+    5.87
+   ],
+   "cache_hit_rate": 0.78,
+   "resident_mb": 1.92
+  },
+  "labelled_song_recall": {
+   "8s": {
+    "windows": 349,
+    "exact": {
+     "first": 0.768,
+     "in_candidates": 0.868
+    },
+    "http_nprobe2": {
+     "first": 0.599,
+     "in_candidates": 0.725
+    },
+    "http_nprobe8": {
+     "first": 0.653,
+     "in_candidates": 0.814
+    },
+    "http_nprobe16": {
+     "first": 0.668,
+     "in_candidates": 0.811
+    }
+   },
+   "16s": {
+    "windows": 336,
+    "exact": {
+     "first": 0.869,
+     "in_candidates": 0.97
+    },
+    "http_nprobe2": {
+     "first": 0.818,
+     "in_candidates": 0.914
+    },
+    "http_nprobe8": {
+     "first": 0.845,
+     "in_candidates": 0.926
+    },
+    "http_nprobe16": {
+     "first": 0.842,
+     "in_candidates": 0.938
+    }
+   },
+   "24s": {
+    "windows": 325,
+    "exact": {
+     "first": 0.942,
+     "in_candidates": 0.991
+    },
+    "http_nprobe2": {
+     "first": 0.852,
+     "in_candidates": 0.966
+    },
+    "http_nprobe8": {
+     "first": 0.874,
+     "in_candidates": 0.972
+    },
+    "http_nprobe16": {
+     "first": 0.886,
+     "in_candidates": 0.972
+    }
+   }
+  }
+ }
+}

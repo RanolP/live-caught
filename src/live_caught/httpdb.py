@@ -1,4 +1,4 @@
-"""Constant-RAM Acoustic B+Tree vector DB over static HTTP Range requests.
+"""Acoustic B+Tree vector DB over static HTTP Range requests.
 
 Partitions `ExternalVectorDB` into:
   1. `s1_meta.bin` (~400 KB, pinned O(1) RAM): shared Residual PQ32x256 codebook,
@@ -71,7 +71,7 @@ class HttpDBConfig:
     leaf_max_bytes: int = 65_536  # Hard 64 KB uncompressed cap per leaf page
     branch_factor: int = 384  # Max children per routing node (~54 KB)
     pack_max_bytes: int = 16 * 1024 * 1024  # 16 MiB max pack file (GH Pages / CF Pages safe)
-    pq_m: int = 16  # 16 subvectors x 8 dims = 128-d residual PQ (2x smaller & faster; set 32 for max S1 Top-1)
+    pq_m: int = 32  # bytes per compressed Stage-1 vector; 16 makes a smaller DB with lower recall (benchmarks/db-access)
     pq_k: int = 256  # 8-bit codebook per subspace
     pq_train_samples: int = 32_768
     pq_iters: int = 12
@@ -100,7 +100,7 @@ class HttpDBConfig:
 
 @dataclass(frozen=True)
 class Stage1Candidate:
-    """Candidate returned by constant-RAM Stage-1 Multi-Hop Single-Probe voting."""
+    """Candidate returned by Stage-1 Multi-Hop Single-Probe voting."""
 
     song_idx: int
     arr_local: int
@@ -1075,7 +1075,7 @@ def build_http_db(
 
 
 # ---------------------------------------------------------------------------
-# Constant-RAM Reader: Local Disk or Static HTTP (GitHub Pages / R2 / S3)
+# Reader: Local Disk or Static HTTP (GitHub Pages / R2 / S3)
 # ---------------------------------------------------------------------------
 
 
@@ -1112,7 +1112,11 @@ class _BoundedLRU:
 
 
 class HttpVectorDB:
-    """Strictly O(1)-RAM client for a partitioned Acoustic B+Tree over static HTTP Range."""
+    """Client for a partitioned Acoustic B+Tree over static HTTP Range.
+
+    By default every byte range read is kept, still compressed, so nothing is downloaded twice and RAM grows up to
+    the size of the DB. With `keep_reads=False` RAM stays O(1) and evicted pages are downloaded again.
+    """
 
     def __init__(
         self,
@@ -1122,7 +1126,9 @@ class HttpVectorDB:
         s2_dir_cache_pages: int = 16,
         s2_song_cache_items: int = 32,
         timeout: float = 15.0,
+        keep_reads: bool = True,
     ) -> None:
+        self._kept: dict[tuple[str, int, int], bytes] | None = {} if keep_reads else None
         src_str = str(source)
         if src_str.startswith(("http://", "https://")):
             self.transport: RangeTransport = HttpRangeTransport(src_str, timeout=timeout)
@@ -1191,6 +1197,14 @@ class HttpVectorDB:
     def __exit__(self, *args) -> None:
         self.close()
 
+    def _read_range(self, rel_path: str, start: int, length: int, base_url: str | None = None) -> bytes:
+        if self._kept is None:
+            return self.transport.read_range(rel_path, start, length, base_url=base_url)
+        key = (rel_path, start, length)
+        if key not in self._kept:
+            self._kept[key] = self.transport.read_range(rel_path, start, length, base_url=base_url)
+        return self._kept[key]
+
     def _origin_for_pack(self, kind: str, pack_id: int) -> str | None:
         rules = self.manifest.get("origins", {}).get(kind, [])
         for rule in rules:
@@ -1206,7 +1220,7 @@ class HttpVectorDB:
             return cached
         self.transport.stats.cache_misses += 1
         rel = f"s1_l{level}_pack_{pack_id:04d}.bin"
-        raw = self.transport.read_range(rel, offset, length, base_url=self._origin_for_pack("stage1_route", pack_id))
+        raw = self._read_range(rel, offset, length, base_url=self._origin_for_pack("stage1_route", pack_id))
         node = _parse_route_node(raw, self.embed_dim)
         self._route_cache.put(key, node, len(raw) + node.centroids.nbytes)
         return node
@@ -1219,7 +1233,7 @@ class HttpVectorDB:
             return cached
         self.transport.stats.cache_misses += 1
         rel = f"s1_leaf_pack_{pack_id:04d}.bin"
-        raw = self.transport.read_range(rel, offset, length, base_url=self._origin_for_pack("stage1_leaf", pack_id))
+        raw = self._read_range(rel, offset, length, base_url=self._origin_for_pack("stage1_leaf", pack_id))
         self._leaf_cache.put(key, raw, len(raw))
         return raw
 
@@ -1280,13 +1294,13 @@ class HttpVectorDB:
         self,
         query_embs: np.ndarray,
         query_offsets_s: np.ndarray,
-        nprobe: int = 2,
+        nprobe: int = 8,
         top_k: int = 8,
         offset_tol_s: float = 2.0,
         top_shingles_per_hop: int = 15,
         max_buckets: int = 512,
     ) -> list[Stage1Candidate]:
-        """Multi-Hop Single-Probe Voting with RawCos + CSLS union in constant RAM."""
+        """Multi-Hop Single-Probe Voting with RawCos + CSLS union."""
         qe = _normalize_rows(np.asarray(query_embs, dtype=np.float32))
         qo = np.asarray(query_offsets_s, dtype=np.float32)
         m_hops = len(qe)
@@ -1428,7 +1442,7 @@ class HttpVectorDB:
         return out
 
     def _lookup_s2_dir(self, song_idx: int) -> tuple[int, int, int]:
-        """Fetch `(pack_id, offset, length)` from paged `s2_dir.bin` in O(1) RAM."""
+        """Fetch `(pack_id, offset, length)` from paged `s2_dir.bin`."""
         if song_idx < 0 or song_idx >= self._n_songs:
             raise IndexError(f"song_idx {song_idx} out of range [0, {self._n_songs})")
         page_idx = song_idx // S2_DIR_PAGE_SONGS
@@ -1437,7 +1451,7 @@ class HttpVectorDB:
             self.transport.stats.cache_misses += 1
             start_song = page_idx * S2_DIR_PAGE_SONGS
             count = min(S2_DIR_PAGE_SONGS, self._n_songs - start_song)
-            page_buf = self.transport.read_range(
+            page_buf = self._read_range(
                 self.manifest["files"]["s2_dir"]["path"],
                 start_song * S2_DIR_RECORD_SIZE,
                 count * S2_DIR_RECORD_SIZE,
@@ -1458,7 +1472,7 @@ class HttpVectorDB:
         self.transport.stats.cache_misses += 1
         pid, off, ln = self._lookup_s2_dir(song_idx)
         rel = f"s2_pack_{pid:04d}.bin"
-        raw = self.transport.read_range(rel, off, ln, base_url=self._origin_for_pack("stage2", pid))
+        raw = self._read_range(rel, off, ln, base_url=self._origin_for_pack("stage2", pid))
         bundle = _parse_s2_song(raw)
         self._s2_cache.put(song_idx, bundle, len(raw))
         return bundle
@@ -1468,11 +1482,11 @@ class HttpVectorDB:
         query_embs: np.ndarray,
         query_offsets_s: np.ndarray,
         query_signal: MultiSignalTrack,
-        nprobe: int = 2,
+        nprobe: int = 8,
         top_k: int = 8,
         search_radius_s: float = 10.0,
     ) -> list[HttpDetectionCandidate]:
-        """End-to-end constant-RAM Stage-1 search + Stage-2 FFT verification over HTTP."""
+        """End-to-end Stage-1 search + Stage-2 FFT verification over HTTP."""
         cands = self.search_stage1(query_embs, query_offsets_s, nprobe=nprobe, top_k=top_k)
         scored: list[HttpDetectionCandidate] = []
         for c in cands:
@@ -1525,13 +1539,15 @@ class HttpVectorDB:
         return scored
 
     def memory_bytes(self) -> dict[str, int]:
-        """Exact byte accounting of all resident structures (strictly O(1) as DB grows)."""
+        """Bytes held by the client; Stage-2 songs count at their compressed size. O(1) in the DB with `keep_reads=False`."""
+        kept = sum(len(b) for b in self._kept.values()) if self._kept else 0
         total = (
             self._meta_ram_bytes
             + self._route_cache.total_bytes
-            + self._leaf_cache.total_bytes
+            + (0 if self._kept else self._leaf_cache.total_bytes)  # the leaf LRU shares its buffers with the kept reads
             + self._s2_dir_cache.total_bytes
             + self._s2_cache.total_bytes
+            + kept
         )
         return {
             "meta_pinned_bytes": self._meta_ram_bytes,
@@ -1539,6 +1555,7 @@ class HttpVectorDB:
             "leaf_lru_bytes": self._leaf_cache.total_bytes,
             "s2_dir_lru_bytes": self._s2_dir_cache.total_bytes,
             "s2_song_lru_bytes": self._s2_cache.total_bytes,
+            "kept_read_bytes": kept,
             "total_resident_bytes": total,
         }
 

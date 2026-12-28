@@ -57,7 +57,7 @@ src/live_caught/
   models.py        # CQT-ResNet-P (winner) + comparison backbones
   catalog.py       # Self-managed canonical UUIDv4 SongWork registry
   vectordb.py      # External multi-arrangement INT8 shingle vector DB
-  httpdb.py        # Constant-RAM Acoustic B+Tree & HTTP Range reader (lcvt1)
+  httpdb.py        # Acoustic B+Tree & HTTP Range reader (lcvt1)
   retrieval.py     # ShingleIndex, AS-Norm, slope-1 diagonal & long-context matching
   dataset.py       # Real-audio ffmpeg loader + float16 CQT disk cache
   baseline_dsp.py  # Zero-training 2DFTM-Chroma DSP floor
@@ -84,12 +84,12 @@ uv run python benchmarks/synthetic-openset/dsp.py
 # Build the Music Vector DB from catalog/works.jsonl with the released encoder (docs/db-build.md)
 uv run python scripts/build_db.py all --model artifacts/release/cqt_resnet_p_db_only_8s_v0.8.0.pt
 
-# Export partitioned constant-RAM HTTP DB (ready for GitHub Pages / R2 / S3)
+# Export partitioned HTTP DB (ready for GitHub Pages / R2 / S3)
 uv run python scripts/export_http_db.py --from-release latest --output-dir site --verify
 ```
 
 ## Static HTTP & GitHub Pages Distribution (`lcvt1`)
-- `src/live_caught/httpdb.py` packs any `.lcvdb.npz` into a **64 KB-leaf Acoustic B+Tree** (`PQ16` residuals + sorted per-leaf `deflate-raw` + CSLS hubness) plus cold per-song **4-bit `sqrt`-companded `deflate-raw` Stage-2 + `SongWork` metadata blobs** inside `<= 16 MiB` pack files served over CORS-safelisted HTTP `Range` requests (`206 Partial Content`).
+- `src/live_caught/httpdb.py` packs any `.lcvdb.npz` into a **64 KB-leaf Acoustic B+Tree** (`PQ32` residuals, 32 bytes per vector, + sorted per-leaf `deflate-raw` + CSLS hubness) plus cold per-song **4-bit `sqrt`-companded `deflate-raw` Stage-2 + `SongWork` metadata blobs** inside `<= 16 MiB` pack files served over CORS-safelisted HTTP `Range` requests (`206 Partial Content`).
 - `.github/workflows/deploy-db-pages.yml` exports a GitHub Release `.lcvdb.npz`, builds `web/`, and deploys both to GitHub Pages (enable **Settings → Pages → Source: GitHub Actions**). It triggers on a published release, but the `github-pages` environment protection rejects a run on a tag ref, so deploy from `main` with `gh workflow run deploy-db-pages.yml --ref main`.
 - Each release in the workflow's `DB_VERSIONS` is served at `https://ranolp.github.io/live-caught/db/<version>/`. Use the path of the release your encoder comes from: vectors of different encoders do not match. `/db/` without a version stays on `v0.7.2` for clients that already read it. A new release needs its tag added to `DB_VERSIONS` before the deployment.
 - With compression enabled by default, `v0.4.0`'s 627-song DB shrinks from `58.49 MB` (`.lcvdb.npz`) to **`14.30 MB`** (`1.4%` of GitHub Pages' 1 GB limit), fitting up to **~44,000 songs** directly on GitHub Pages. Beyond 1 GB, pass `--stage1-origin` / `--stage2-origin` (with `--omit-remote-packs`) to keep `manifest.json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.

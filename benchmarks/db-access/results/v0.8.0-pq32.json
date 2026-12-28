@@ -1,0 +1,398 @@
+{
+ "3TCowdo4WN4": {
+  "keep_reads": {
+   "steps": 2813,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 7.5,
+    "median": 0.0,
+    "p95": 47.4
+   },
+   "stage1_kb_per_step": 3.0,
+   "stage2_kb_per_step": 4.5,
+   "requests_per_step": 0.39,
+   "mb_per_minute": 0.22,
+   "mb_total": 21.0,
+   "lookup_ms_per_step": {
+    "mean": 24.7,
+    "p95": 29.1
+   },
+   "mb_per_minute_by_10min": [
+    0.99,
+    0.5,
+    0.11,
+    0.08,
+    0.14,
+    0.13,
+    0.02,
+    0.06,
+    0.06,
+    0.04
+   ],
+   "cache_hit_rate": 0.769,
+   "resident_mb": 22.81
+  },
+  "no_keep_reads": {
+   "steps": 2813,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 454.5,
+    "median": 425.5,
+    "p95": 1141.2
+   },
+   "stage1_kb_per_step": 355.3,
+   "stage2_kb_per_step": 99.2,
+   "requests_per_step": 13.67,
+   "mb_per_minute": 13.63,
+   "mb_total": 1278.4,
+   "lookup_ms_per_step": {
+    "mean": 25.2,
+    "p95": 29.8
+   },
+   "mb_per_minute_by_10min": [
+    9.11,
+    14.18,
+    11.33,
+    16.66,
+    11.26,
+    10.61,
+    17.44,
+    14.82,
+    17.82,
+    12.28
+   ],
+   "cache_hit_rate": 0.769,
+   "resident_mb": 2.12
+  },
+  "labelled_song_recall": {
+   "8s": {
+    "windows": 296,
+    "exact": {
+     "first": 0.699,
+     "in_candidates": 0.848
+    },
+    "http_nprobe2": {
+     "first": 0.49,
+     "in_candidates": 0.672
+    },
+    "http_nprobe8": {
+     "first": 0.615,
+     "in_candidates": 0.777
+    },
+    "http_nprobe16": {
+     "first": 0.628,
+     "in_candidates": 0.818
+    }
+   },
+   "16s": {
+    "windows": 284,
+    "exact": {
+     "first": 0.873,
+     "in_candidates": 0.933
+    },
+    "http_nprobe2": {
+     "first": 0.768,
+     "in_candidates": 0.901
+    },
+    "http_nprobe8": {
+     "first": 0.824,
+     "in_candidates": 0.923
+    },
+    "http_nprobe16": {
+     "first": 0.849,
+     "in_candidates": 0.923
+    }
+   },
+   "24s": {
+    "windows": 275,
+    "exact": {
+     "first": 0.927,
+     "in_candidates": 0.956
+    },
+    "http_nprobe2": {
+     "first": 0.869,
+     "in_candidates": 0.945
+    },
+    "http_nprobe8": {
+     "first": 0.898,
+     "in_candidates": 0.949
+    },
+    "http_nprobe16": {
+     "first": 0.909,
+     "in_candidates": 0.953
+    }
+   }
+  },
+  "keep_reads_nprobe8": {
+   "steps": 2813,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 7.7,
+    "median": 0.0,
+    "p95": 46.6
+   },
+   "stage1_kb_per_step": 3.2,
+   "stage2_kb_per_step": 4.5,
+   "requests_per_step": 0.4,
+   "mb_per_minute": 0.23,
+   "mb_total": 21.7,
+   "lookup_ms_per_step": {
+    "mean": 46.5,
+    "p95": 52.2
+   },
+   "mb_per_minute_by_10min": [
+    1.27,
+    0.44,
+    0.12,
+    0.08,
+    0.15,
+    0.06,
+    0.01,
+    0.02,
+    0.03,
+    0.03
+   ],
+   "cache_hit_rate": 0.467,
+   "resident_mb": 23.51
+  },
+  "keep_reads_nprobe16": {
+   "steps": 2813,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 7.7,
+    "median": 0.0,
+    "p95": 45.0
+   },
+   "stage1_kb_per_step": 3.2,
+   "stage2_kb_per_step": 4.5,
+   "requests_per_step": 0.4,
+   "mb_per_minute": 0.23,
+   "mb_total": 21.7,
+   "lookup_ms_per_step": {
+    "mean": 76.7,
+    "p95": 84.4
+   },
+   "mb_per_minute_by_10min": [
+    1.42,
+    0.43,
+    0.08,
+    0.06,
+    0.1,
+    0.04,
+    0.01,
+    0.01,
+    0.01,
+    0.02
+   ],
+   "cache_hit_rate": 0.126,
+   "resident_mb": 23.5
+  }
+ },
+ "8Xlc9NOKjMY": {
+  "keep_reads": {
+   "steps": 3272,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 6.5,
+    "median": 0.0,
+    "p95": 45.9
+   },
+   "stage1_kb_per_step": 2.6,
+   "stage2_kb_per_step": 3.9,
+   "requests_per_step": 0.34,
+   "mb_per_minute": 0.19,
+   "mb_total": 21.1,
+   "lookup_ms_per_step": {
+    "mean": 25.0,
+    "p95": 29.6
+   },
+   "mb_per_minute_by_10min": [
+    0.98,
+    0.52,
+    0.3,
+    0.17,
+    0.04,
+    0.04,
+    0.01,
+    0.01,
+    0.01,
+    0.01,
+    0.03
+   ],
+   "cache_hit_rate": 0.752,
+   "resident_mb": 22.86
+  },
+  "no_keep_reads": {
+   "steps": 3272,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 498.7,
+    "median": 460.3,
+    "p95": 1192.3
+   },
+   "stage1_kb_per_step": 395.5,
+   "stage2_kb_per_step": 103.1,
+   "requests_per_step": 14.7,
+   "mb_per_minute": 14.96,
+   "mb_total": 1631.7,
+   "lookup_ms_per_step": {
+    "mean": 25.3,
+    "p95": 30.0
+   },
+   "mb_per_minute_by_10min": [
+    9.74,
+    12.09,
+    12.74,
+    19.12,
+    10.92,
+    14.76,
+    15.46,
+    19.9,
+    17.16,
+    20.8,
+    11.56
+   ],
+   "cache_hit_rate": 0.752,
+   "resident_mb": 2.05
+  },
+  "labelled_song_recall": {
+   "8s": {
+    "windows": 349,
+    "exact": {
+     "first": 0.768,
+     "in_candidates": 0.868
+    },
+    "http_nprobe2": {
+     "first": 0.613,
+     "in_candidates": 0.725
+    },
+    "http_nprobe8": {
+     "first": 0.699,
+     "in_candidates": 0.811
+    },
+    "http_nprobe16": {
+     "first": 0.722,
+     "in_candidates": 0.845
+    }
+   },
+   "16s": {
+    "windows": 336,
+    "exact": {
+     "first": 0.869,
+     "in_candidates": 0.97
+    },
+    "http_nprobe2": {
+     "first": 0.842,
+     "in_candidates": 0.938
+    },
+    "http_nprobe8": {
+     "first": 0.866,
+     "in_candidates": 0.958
+    },
+    "http_nprobe16": {
+     "first": 0.881,
+     "in_candidates": 0.961
+    }
+   },
+   "24s": {
+    "windows": 325,
+    "exact": {
+     "first": 0.942,
+     "in_candidates": 0.991
+    },
+    "http_nprobe2": {
+     "first": 0.892,
+     "in_candidates": 0.972
+    },
+    "http_nprobe8": {
+     "first": 0.92,
+     "in_candidates": 0.985
+    },
+    "http_nprobe16": {
+     "first": 0.926,
+     "in_candidates": 0.988
+    }
+   }
+  },
+  "keep_reads_nprobe8": {
+   "steps": 3272,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 6.6,
+    "median": 0.0,
+    "p95": 43.8
+   },
+   "stage1_kb_per_step": 2.8,
+   "stage2_kb_per_step": 3.9,
+   "requests_per_step": 0.34,
+   "mb_per_minute": 0.2,
+   "mb_total": 21.7,
+   "lookup_ms_per_step": {
+    "mean": 46.2,
+    "p95": 52.1
+   },
+   "mb_per_minute_by_10min": [
+    1.31,
+    0.53,
+    0.2,
+    0.07,
+    0.02,
+    0.02,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.01
+   ],
+   "cache_hit_rate": 0.452,
+   "resident_mb": 23.42
+  },
+  "keep_reads_nprobe16": {
+   "steps": 3272,
+   "db_total_mb": 22.29,
+   "open_kb": 420.7,
+   "kb_per_step": {
+    "mean": 6.6,
+    "median": 0.0,
+    "p95": 35.3
+   },
+   "stage1_kb_per_step": 2.8,
+   "stage2_kb_per_step": 3.9,
+   "requests_per_step": 0.34,
+   "mb_per_minute": 0.2,
+   "mb_total": 21.7,
+   "lookup_ms_per_step": {
+    "mean": 75.6,
+    "p95": 83.5
+   },
+   "mb_per_minute_by_10min": [
+    1.51,
+    0.43,
+    0.15,
+    0.05,
+    0.01,
+    0.01,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "cache_hit_rate": 0.124,
+   "resident_mb": 23.5
+  }
+ },
+ "network": {
+  "url": "https://ranolp.github.io/live-caught/db/v0.8.0/",
+  "reads": 40,
+  "median_ms": 3.6,
+  "p95_ms": 4.3
+ }
+}

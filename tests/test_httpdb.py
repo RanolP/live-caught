@@ -162,6 +162,7 @@ class TestHttpVectorDB(unittest.TestCase):
                     leaf_cache_pages=2,
                     s2_dir_cache_pages=2,
                     s2_song_cache_items=4,
+                    keep_reads=False,
                 ) as client:
                     # Query song #17 with noisy 6-hop live embeddings + +2 semitone shifted Stage-2 query!
                     target = 17

@@ -9,6 +9,7 @@ One directory per benchmark. Each holds its runner, a README with the question, 
 | [`stream-timing`](stream-timing/README.md) | How close are detected song starts to human timestamps? | 11 / 11 songs, start MAE 5.51 s (v0.4.0) | local VOD ground truth |
 | [`live-sing-range`](live-sing-range/README.md) | How accurate is the full timeline on whole VODs? | v0.7.2 Overall 80.5 on dev A1+A2 | local VOD audio |
 | [`same-db-baselines`](same-db-baselines/README.md) | Do public cover-ID and live-song-ID baselines beat v0.7.2 under the same DB and scorer? | Alone at most 44.4 Overall (CLEWS); in our pipeline 78.6 to 82.0; v0.7.2 80.5 | `score`: CPU; full rerun: GPU |
+| [`db-access`](db-access/README.md) | How much does one stream read from the published DB? | 0.2 MB per minute, or 14 to 15 MB when reads are not kept (v0.8.0, 22 MB DB) | local VOD audio, CPU |
 | [`acappella-real`](acappella-real/README.md) | Does Stage 1 find a song sung with no accompaniment? | Top-5 at 24 s: 2.7%, against 83.7% on accompanied covers of the same songs | local audio, GPU |
 
 Run every benchmark from the repo root with `uv run python benchmarks/<id>/<script>.py`. `same-db-baselines` also has its own uv project for the model environment. `remove/` (Re-MOVE, its own python 3.8 uv project) and `hashprint/` hold two baselines that `covers80` and `same-db-baselines` score.

@@ -21,6 +21,8 @@ env:
   DB_VERSIONS: v0.7.2 v0.8.0
   # /db/ itself stays on this release: installed clients read it with the encoder of the same release
   DB_UNVERSIONED: v0.7.2
+  # installed clients of this release reject any other vector size than 16 bytes
+  DB_PQ16: v0.7.2
 
 permissions:
   contents: read
@@ -68,8 +70,11 @@ jobs:
           fi
           mkdir -p site/db
           for v in $DB_VERSIONS; do
+            pq_m=32
+            [ "$v" != "$DB_PQ16" ] || pq_m=16
             uv run --no-project --python 3.12 --with numpy python scripts/export_http_db.py \
               --from-release "$v" \
+              --pq-m "$pq_m" \
               --output-dir "$RUNNER_TEMP/$v" \
               --stage1-origin "$STAGE1_ORIGIN" \
               --stage2-origin "$STAGE2_ORIGIN" \

@@ -41,7 +41,7 @@ DEFAULT_REPO = os.environ.get("GITHUB_REPOSITORY", "RanolP/live-caught")
 LEAF_MAX_KB = 64
 BRANCH_FACTOR = 384
 PACK_MAX_MB = 16
-PQ_M = 16  # residual PQ subvectors (16 = fast/compact, 32 = max Stage-1 top-1)
+PQ_M = 32  # bytes per compressed Stage-1 vector (benchmarks/db-access)
 BOUNDARY_RATIO = 0.94  # Voronoi border replication ratio (<= 0 disables)
 NO_COMPRESS = False
 STAGE2_INT8 = False  # True keeps 8-bit Stage-2 tracks instead of 4-bit sqrt packing
@@ -409,6 +409,7 @@ def main() -> None:
     parser.add_argument("--from-release", type=str, default=None, help="Download .lcvdb.npz from GitHub Release tag or 'latest'")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "site", help="Static site output directory")
     parser.add_argument("--version", type=str, default=None, help="Version tag written into manifest.json")
+    parser.add_argument("--pq-m", type=int, default=PQ_M, help="Bytes per compressed Stage-1 vector")
     parser.add_argument("--stage1-origin", type=str, default="./", help="Base URL for Stage-1 leaf & route packs")
     parser.add_argument("--stage2-origin", type=str, default="./", help="Base URL for Stage-2 + metadata packs")
     parser.add_argument(
@@ -417,7 +418,7 @@ def main() -> None:
         help="Remove packs whose origin is an external http(s) URL so the GitHub Pages artifact stays under 1 GB",
     )
     parser.add_argument("--enforce-pages-limit", action="store_true", help="Exit non-zero if site exceeds 1 GB GitHub Pages cap")
-    parser.add_argument("--verify", action="store_true", help="Run a local constant-RAM roundtrip check after building")
+    parser.add_argument("--verify", action="store_true", help="Run a local roundtrip check after building")
     args = parser.parse_args()
 
     if args.input is None and args.from_release is None:
@@ -449,7 +450,7 @@ def main() -> None:
             leaf_max_bytes=LEAF_MAX_KB * 1024,
             branch_factor=BRANCH_FACTOR,
             pack_max_bytes=PACK_MAX_MB * 1024 * 1024,
-            pq_m=PQ_M,
+            pq_m=args.pq_m,
             boundary_ratio=BOUNDARY_RATIO if BOUNDARY_RATIO > 0 else None,
             compress_leaves=not NO_COMPRESS,
             stage2_4bit=not STAGE2_INT8,
