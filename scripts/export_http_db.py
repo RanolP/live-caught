@@ -205,6 +205,7 @@ INDEX_HTML = r"""<!doctype html>
         ),
         [manifest.files.s2_dir.path, 'Stage-2 paged directory (12 B/song)', manifest.files.s2_dir.size_bytes],
         ...manifest.files.s2_packs.map((p) => [p.path, `Stage-2 + metadata pack #${p.pack_id}`, p.size_bytes]),
+        ...(manifest.files.s2_lv_packs || []).map((p) => [p.path, `Band-level rows pack #${p.pack_id}`, p.size_bytes]),
       ];
       document.getElementById('packs').innerHTML = rows
         .map(([f, role, sz]) => `<tr><td><code>db/${f}</code></td><td>${role}</td><td class="num">${fmtBytes(sz)}</td></tr>`)
@@ -470,7 +471,7 @@ def main() -> None:
                     for p in lv_list:
                         (db_out / p["path"]).unlink(missing_ok=True)
             if args.stage2_origin.startswith(("http://", "https://")):
-                for p in manifest["files"]["s2_packs"]:
+                for p in manifest["files"]["s2_packs"] + manifest["files"].get("s2_lv_packs", []):
                     (db_out / p["path"]).unlink(missing_ok=True)
 
         # Write GitHub Pages static scaffolding

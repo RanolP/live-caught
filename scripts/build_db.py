@@ -131,14 +131,15 @@ def cmd_prepare(a) -> dict:
 # ---------------- embed ----------------
 def cmd_embed(a) -> dict:
     src = sources(LIMIT)
-    mid, dsp = B.model_id(a.model), B.dsp_version()
+    mid, dsp, lv = B.model_id(a.model), B.dsp_version(), B.levels_version()
     have_opus = [k for k in src if B.opus_path(k, DATA).exists()]
     miss_opus = len(src) - len(have_opus)
     need_emb = {k for k in have_opus if not B.emb_path(mid, k, DATA).exists()}
     need_s2 = {k for k in have_opus if not B.s2_path(dsp, k, DATA).exists()}
-    todo = sorted(need_emb | need_s2)
+    need_lv = {k for k in have_opus if not B.levels_path(lv, k, DATA).exists()}
+    todo = sorted(need_emb | need_s2 | need_lv)
     print(f"embed: model {mid} dsp {dsp}; {len(have_opus)} sources with opus ({miss_opus} without); "
-          f"{len(need_emb)} new (source, model) pairs, {len(need_s2)} new (source, dsp) pairs", flush=True)
+          f"{len(need_emb)} new (source, model) pairs, {len(need_s2)} new (source, dsp) pairs, {len(need_lv)} new level rows", flush=True)
     if not todo:
         print("embed: 0 new pairs, 0 GPU work", flush=True)
         return {"wall": 0.0, "new_pairs": 0, "gpu_peak_gb": 0.0}
@@ -157,8 +158,8 @@ def cmd_embed(a) -> dict:
     n_done = 0
     it = iter(todo)
     with ctx.Pool(WORKERS, initializer=B._init_worker) as pool:
-        jobs = ((k, str(B.opus_path(k, DATA)), k in need_s2) for k in todo)
-        for key, cqt, s2, err in pool.imap_unordered(B.worker_job, jobs, chunksize=1):
+        jobs = ((k, str(B.opus_path(k, DATA)), k in need_s2, k in need_lv) for k in todo)
+        for key, cqt, s2, levels, err in pool.imap_unordered(B.worker_job, jobs, chunksize=1):
             n_done += 1
             if err:
                 errors[key] = err
@@ -166,6 +167,8 @@ def cmd_embed(a) -> dict:
                 continue
             if s2 is not None:
                 B.save_s2(B.s2_path(dsp, key, DATA), s2)
+            if levels is not None:
+                B.save_s2(B.levels_path(lv, key, DATA), levels)
             if key in need_emb:
                 g0 = time.perf_counter()
                 vecs, offs = B.encode_cqt(model, fe, cqt)
@@ -188,7 +191,7 @@ def build_dir(mid: str) -> Path:
 def cmd_compile(a) -> dict:
     from live_caught.vectordb import ExternalVectorDB
 
-    mid, dsp = B.model_id(a.model), B.dsp_version()
+    mid, dsp, lv = B.model_id(a.model), B.dsp_version(), B.levels_version()
     t0 = time.perf_counter()
     s1_scale, s1_offset = json.loads(STAGE1_SCALE.read_text()).get(mid, (1.0, 0.0))
     db = ExternalVectorDB(embed_dim=B.EMBED_DIM, model_id=mid, dsp_version=dsp, s1_scale=s1_scale, s1_offset=s1_offset)
@@ -211,7 +214,8 @@ def cmd_compile(a) -> dict:
                 from live_caught.vectordb import unpack_multisignal_int8
 
                 s2 = unpack_multisignal_int8(np.load(sp))
-            db.add_song(w["id"], vecs, offs, stage2_track=s2)
+            lp = B.levels_path(lv, k, DATA)
+            db.add_song(w["id"], vecs, offs, stage2_track=s2, level_rows=np.load(lp) if lp.exists() else None)
             n_src += 1
             added = True
         n_works += added

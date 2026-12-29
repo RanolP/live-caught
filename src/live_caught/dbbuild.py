@@ -4,6 +4,7 @@ Caches are keyed by source video id, never by work id:
   data/opus/<key>.opus                       private local audio cache (never published)
   data/emb/<model_id>/<key>.npz              rows: source, model_id, offsets, float32 vectors (no metadata)
   data/s2/<dsp_version>/<key>.npy            packed int8 Stage-2 track (model-free DSP)
+  data/levels/<levels_version>/<key>.npy     packed 2-bit band-level rows (model-free, position.py)
 Source key: ``yt:<id>`` (YouTube) or ``nico:<smNNN>`` (nicovideo); filenames replace ':' with '_'.
 Heavy deps (torch) are imported lazily so worker processes stay light.
 """
@@ -107,6 +108,18 @@ def dsp_version() -> str:
     return "dsp-" + h.hexdigest()[:12]
 
 
+def levels_version() -> str:
+    from . import position
+
+    h = hashlib.sha256(Path(position.__file__).read_bytes())
+    h.update(json.dumps(frontend_config(), sort_keys=True).encode())
+    return "lv-" + h.hexdigest()[:12]
+
+
+def levels_path(ver: str, key: str, data: Path = DATA) -> Path:
+    return data / "levels" / ver / f"{key_file(key)}.npy"
+
+
 def emb_path(mid: str, key: str, data: Path = DATA) -> Path:
     return data / "emb" / mid / f"{key_file(key)}.npz"
 
@@ -156,22 +169,30 @@ def cqt_from_opus(path: Path, fe=None) -> np.ndarray:
     return fe.log_cqt(decode_audio_16k_mono(path, sample_rate=16_000), cmvn=False)
 
 
-def worker_job(args) -> tuple[str, np.ndarray | None, np.ndarray | None, str | None]:
-    """(key, opus path, need_s2) -> (key, cqt, packed s2 or None, error)."""
-    key, path, need_s2 = args
+def worker_job(args) -> tuple[str, np.ndarray | None, np.ndarray | None, np.ndarray | None, str | None]:
+    """(key, opus path, need_s2, need_levels) -> (key, cqt, packed s2 or None, packed level rows or None, error)."""
+    key, path, need_s2, need_levels = args
     try:
         cqt = cqt_from_opus(Path(path))
         if cqt.shape[1] < 200:
-            return key, None, None, "short"
+            return key, None, None, None, "short"
         s2 = None
         if need_s2:
             from .signals import extract_multisignal
             from .vectordb import pack_multisignal_int8
 
             s2 = pack_multisignal_int8(extract_multisignal(cqt))
-        return key, cqt, s2, None
+        levels = None
+        if need_levels:
+            import torch
+
+            from .position import level_rows, pack_rows, quantize_rows
+
+            torch.set_num_threads(1)
+            levels = pack_rows(quantize_rows(level_rows(torch.from_numpy(np.asarray(cqt)))).numpy())
+        return key, cqt, s2, levels, None
     except Exception as e:  # decode failure etc.
-        return key, None, None, f"{type(e).__name__}: {str(e)[:200]}"
+        return key, None, None, None, f"{type(e).__name__}: {str(e)[:200]}"
 
 
 # ---- GPU side ----

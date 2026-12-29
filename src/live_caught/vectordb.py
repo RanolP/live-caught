@@ -73,6 +73,8 @@ class ExternalVectorDB:
         self._row_offs: list[np.ndarray] = []  # list of (n_i,) float32
         # Compact INT8 Stage-2 tracks keyed by arrangement_id: (T5, 28) int8
         self._s2_tracks: dict[int, np.ndarray] = {}
+        # Packed 2-bit band-level rows (position.py) keyed by arrangement_id: (T, 3) uint8
+        self._level_rows: dict[int, np.ndarray] = {}
 
     def add_song(
         self,
@@ -80,6 +82,7 @@ class ExternalVectorDB:
         embeddings: np.ndarray,
         offsets_s: np.ndarray,
         stage2_track: MultiSignalTrack | None = None,
+        level_rows: np.ndarray | None = None,
     ) -> int:
         """Append one arrangement's Stage-1 shingle embeddings (+ optional Stage-2 track) under `song_id`.
 
@@ -100,6 +103,8 @@ class ExternalVectorDB:
         self._row_offs.append(np.asarray(offsets_s, dtype=np.float32))
         if stage2_track is not None:
             self._s2_tracks[arr_id] = pack_multisignal_int8(stage2_track)
+        if level_rows is not None:
+            self._level_rows[arr_id] = level_rows
         return arr_id
 
     def get_stage2_track(self, arr_id: int) -> MultiSignalTrack | None:
@@ -126,6 +131,13 @@ class ExternalVectorDB:
             s2_lens = np.zeros((0,), dtype=np.int32)
             s2_aid_arr = np.zeros((0,), dtype=np.int32)
 
+        lv_aids = sorted(self._level_rows)
+        levels = {
+            "lv_buf": np.concatenate([self._level_rows[a] for a in lv_aids]),
+            "lv_lens": np.array([len(self._level_rows[a]) for a in lv_aids], dtype=np.int32),
+            "lv_aids": np.array(lv_aids, dtype=np.int32),
+        } if lv_aids else {}
+
         np.savez(
             p,
             song_ids=np.array(self._song_ids, dtype=object),
@@ -136,6 +148,7 @@ class ExternalVectorDB:
             s2_buf=s2_buf,
             s2_lens=s2_lens,
             s2_aids=s2_aid_arr,
+            **levels,
             **({"s1_map": np.array([self.s1_scale, self.s1_offset])} if (self.s1_scale, self.s1_offset) != (1.0, 0.0) else {}),
             **({"model_id": np.array(self.model_id)} if self.model_id else {}),
             **({"dsp_version": np.array(self.dsp_version)} if self.dsp_version else {}),
@@ -173,6 +186,9 @@ class ExternalVectorDB:
             for aid, ln in zip(aids.tolist(), lens.tolist()):
                 db._s2_tracks[int(aid)] = buf[pos : pos + int(ln)]
                 pos += int(ln)
+        if "lv_buf" in data:
+            cuts = np.cumsum(data["lv_lens"])[:-1]
+            db._level_rows = dict(zip(data["lv_aids"].tolist(), np.split(data["lv_buf"], cuts)))
         return db
 
     def to_shingle_index(

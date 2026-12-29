@@ -11,6 +11,7 @@ Partitions `ExternalVectorDB` into:
   4. `s2_dir.bin` (12 B/song, Range-paged in 6 KB chunks) + `s2_pack_XXXX.bin`:
      cold per-song Stage-2 multi-signal tracks with embedded JSON `SongWork` metadata,
      fetched on demand only for Top-K Stage-1 candidates.
+     `s2_lv_pack_XXXX.bin` (optional): band-level rows, read only for the arrangement being followed.
   5. `manifest.json`: format metadata, SHA-256 digests, and pack-range `origins`
      so a site can start on GitHub Pages (< 1 GB) and spill overflow packs to R2/S3
      with zero client changes.
@@ -55,6 +56,7 @@ S2_HEADER_FMT = "<4sIIHBB"  # magic, song_idx, meta_len, n_arrs, fps_x10, flags
 S2_HEADER_SIZE = struct.calcsize(S2_HEADER_FMT)  # 16 bytes
 S2_FLAG_4BIT_SQRT = 1
 S2_FLAG_DEFLATE_RAW = 2
+S2_FLAG_LEVELS = 4  # after the tracks, per arrangement: u32 pack id, offset and length of its band-level rows (length 0: none)
 
 S2_DIR_RECORD_SIZE = 12  # <III: pack_id, offset, length
 S2_DIR_PAGE_SONGS = 512  # 6,144 bytes per paged Range fetch
@@ -118,6 +120,7 @@ class SongBundle:
     work: SongWork
     arrangements: dict[int, MultiSignalTrack]  # keyed by arr_local (0..n_arrs-1)
     arr_ids: dict[int, int]  # arr_local -> original arrangement_id
+    levels: dict[int, tuple[int, int, int]] = field(default_factory=dict)  # arr_local -> (pack, offset, length) of its rows
 
 
 @dataclass(frozen=True)
@@ -656,6 +659,7 @@ def _serialize_s2_song(
     use_4bit: bool = True,
     compress: bool = True,
     deflate_level: int = 6,
+    levels: list[tuple[int, int, int]] | None = None,
 ) -> bytes:
     """Serialize one cold `LCS2` per-song blob (metadata JSON + optional 4-bit Stage-2 + deflate-raw)."""
     meta_bytes = json.dumps(work.to_dict(embed=True), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -670,6 +674,9 @@ def _serialize_s2_song(
             body_parts.append(_pack_s2_4bit_sqrt(packed))
         else:
             body_parts.append(np.ascontiguousarray(packed, dtype=np.int8).tobytes())
+    if levels and any(ln for _, _, ln in levels):
+        flags |= S2_FLAG_LEVELS
+        body_parts.extend(struct.pack("<III", *x) for x in levels)
     body = b"".join(body_parts)
 
     if compress:
@@ -724,7 +731,13 @@ def _parse_s2_song(buf: bytes) -> SongBundle:
             arrangements[arr_local] = unpack_multisignal_int8(packed, fps=fps)
         pos += n_bytes
         arr_ids[arr_local] = arr_id
-    return SongBundle(song_idx=song_idx, work=work, arrangements=arrangements, arr_ids=arr_ids)
+    levels: dict[int, tuple[int, int, int]] = {}
+    if flags & S2_FLAG_LEVELS:
+        for arr_local in range(n_arrs):
+            pid, off, ln = struct.unpack_from("<III", body, pos + 12 * arr_local)
+            if ln:
+                levels[arr_local] = (pid, off, ln)
+    return SongBundle(song_idx=song_idx, work=work, arrangements=arrangements, arr_ids=arr_ids, levels=levels)
 
 
 # ---------------------------------------------------------------------------
@@ -977,7 +990,9 @@ def build_http_db(
     meta_path.write_bytes(meta_bytes)
 
     # 7. Write cold Stage-2 + embedded SongWork metadata packs + s2_dir.bin
+    # Band-level rows sit in their own packs: every candidate's song blob is read, but only a followed song needs its rows.
     s2_writer = _PackWriter(out_dir, "s2_pack", cfg.pack_max_bytes)
+    lv_writer = _PackWriter(out_dir, "s2_lv_pack", cfg.pack_max_bytes)
     s2_dir_entries = np.empty((n_songs, 3), dtype="<u4")
     total_s2_arrs = 0
 
@@ -991,6 +1006,7 @@ def build_http_db(
             if packed is not None:
                 arrs_packed.append((aid, packed))
                 total_s2_arrs += 1
+        rows = [db._level_rows.get(aid) for aid, _ in arrs_packed]
         blob = _serialize_s2_song(
             song_idx=song_idx,
             work=work,
@@ -999,11 +1015,13 @@ def build_http_db(
             use_4bit=cfg.stage2_4bit,
             compress=cfg.compress_stage2,
             deflate_level=cfg.deflate_level,
+            levels=[(0, 0, 0) if x is None else lv_writer.append(x.tobytes()) for x in rows],
         )
         pid, off, ln = s2_writer.append(blob)
         s2_dir_entries[song_idx] = (pid, off, ln)
 
     s2_packs = s2_writer.finalize()
+    lv_packs = lv_writer.finalize()
     s2_dir_bytes = s2_dir_entries.tobytes()
     s2_dir_path = out_dir / "s2_dir.bin"
     s2_dir_path.write_bytes(s2_dir_bytes)
@@ -1013,7 +1031,7 @@ def build_http_db(
         + sum(p["size_bytes"] for p in leaf_packs)
         + sum(p["size_bytes"] for lv in route_levels_manifest.values() for p in lv)
     )
-    total_s2_bytes = len(s2_dir_bytes) + sum(p["size_bytes"] for p in s2_packs)
+    total_s2_bytes = len(s2_dir_bytes) + sum(p["size_bytes"] for p in s2_packs + lv_packs)
     total_bytes = total_s1_bytes + total_s2_bytes
 
     manifest = {
@@ -1063,6 +1081,7 @@ def build_http_db(
                 "sha256": hashlib.sha256(s2_dir_bytes).hexdigest(),
             },
             "s2_packs": s2_packs,
+            **({"s2_lv_packs": lv_packs} if lv_packs else {}),
         },
         "origins": {
             "stage1_leaf": list(cfg.stage1_leaf_origins),
@@ -1476,6 +1495,15 @@ class HttpVectorDB:
         bundle = _parse_s2_song(raw)
         self._s2_cache.put(song_idx, bundle, len(raw))
         return bundle
+
+    def fetch_levels(self, song_idx: int, arr_local: int) -> np.ndarray | None:
+        """One arrangement's packed band-level rows (`position.unpack_rows`), or None when the DB has none for it."""
+        ref = self.fetch_song(song_idx).levels.get(arr_local)
+        if ref is None:
+            return None
+        pid, off, ln = ref
+        raw = self._read_range(f"s2_lv_pack_{pid:04d}.bin", off, ln, base_url=self._origin_for_pack("stage2", pid))
+        return np.frombuffer(raw, np.uint8).reshape(-1, 3)
 
     def detect_window(
         self,
