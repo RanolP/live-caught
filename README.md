@@ -17,11 +17,11 @@ Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short
 - **Start net (`1.14M` params, offline only)**: `--refine --start-net` reads 60 s around a found song and moves its start to where the backing begins. It costs about 1 s of CPU time per song.
 - **External Pipeline Boundary**: Singing/speech VAD/AED gating (e.g., FireRedVAD AED) and browser/overlay UI live outside this model (consumed by `chan-necessity`, Apache-2.0).
 
-## Benchmark Summary (`v0.8.0`)
+## Benchmark Summary (`v0.8.0-pre.1`)
 
 [LiveSingRangeEval](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over the two `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
 
-| Row | `v0.5.0` | `v0.6.0` | `v0.7.0` | `v0.7.1` | `v0.7.2` | **`v0.8.0`** |
+| Row | `v0.5.0` | `v0.6.0` | `v0.7.0` | `v0.7.1` | `v0.7.2` | **`v0.8.0-pre.1`** |
 |---|---:|---:|---:|---:|---:|---:|
 | Overall | 56.6% | 68.6% | 80.5% | 80.5% | 80.5% | **83.0%** |
 | Time labelled correctly | 85.4% | 93.5% | 96.1% | 96.1% | 96.1% | **97.6%** |
@@ -47,7 +47,7 @@ See [`docs/experiments.md`](./docs/experiments.md) for the full ablation & progr
 
 ## Demo
 
-Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from `v0.8.0`. `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
+Live demo: https://ranolp.github.io/live-caught/ (full-length stream timelines; DB range probe at `/db/`). The timelines come from `v0.8.0-pre.1`. `scripts/build_demo_timelines_fast.py` builds them, `scripts/export_site_timelines.py` writes them to `web/public/timelines/`, and the app lives in `web/`.
 
 ## Repository Layout
 
@@ -94,7 +94,7 @@ uv run python scripts/export_http_db.py --from-release latest --output-dir site 
 - Each release in the workflow's `DB_VERSIONS` is served at `https://ranolp.github.io/live-caught/db/<version>/`. Use the path of the release your encoder comes from: vectors of different encoders do not match. `/db/` without a version stays on `v0.7.2` for clients that already read it. A new release needs its tag added to `DB_VERSIONS` before the deployment.
 - With compression enabled by default, `v0.4.0`'s 627-song DB shrinks from `58.49 MB` (`.lcvdb.npz`) to **`14.30 MB`** (`1.4%` of GitHub Pages' 1 GB limit), fitting up to **~44,000 songs** directly on GitHub Pages. Beyond 1 GB, pass `--stage1-origin` / `--stage2-origin` (with `--omit-remote-packs`) to keep `manifest.json` on GitHub Pages while serving overflow packs from Cloudflare R2 or S3 with zero client changes.
 
-## Release Assets (`v0.8.0`, pre-release)
+## Release Assets (`v0.8.0-pre.1`)
 Download from GitHub Releases. The file names keep the `cqt_resnet_p_db_only_8s` stem of earlier releases, but the encoder is `CQTResNetCover(32)` and its vectors only match the `v0.8.0` DB. The ONNX encoders take a dynamic batch `N`:
 - `cqt_resnet_p_db_only_8s_v0.8.0_int8.onnx` and `_uint8.onnx` — `2.74 MB` ONNX encoders with QInt8 / QUInt8 weights. The first blocks, the temporal neck, the pooling and the output layer stay float32, because fully quantized files drifted from PyTorch on real streams. Prefer `_uint8`: `_int8` is several times slower on the same CPU.
 - `cqt_resnet_p_db_only_8s_v0.8.0_fp16.onnx` — `3.03 MB` float16 ONNX encoder with float32 input and output

@@ -18,10 +18,10 @@ on:
 
 env:
   # each release here is served at /db/<version>/
-  DB_VERSIONS: v0.7.2 v0.8.0
+  DB_VERSIONS: v0.7.2 v0.8.0-pre.1
   # /db/ itself stays on this release: installed clients read it with the encoder of the same release
   DB_UNVERSIONED: v0.7.2
-  # installed clients of this release reject any other vector size than 16 bytes
+  # clients of these releases reject any other vector size than 16 bytes
   DB_PQ16: v0.7.2
 
 permissions:
@@ -71,7 +71,7 @@ jobs:
           mkdir -p site/db
           for v in $DB_VERSIONS; do
             pq_m=32
-            [ "$v" != "$DB_PQ16" ] || pq_m=16
+            [[ " $DB_PQ16 " != *" $v "* ]] || pq_m=16
             uv run --no-project --python 3.12 --with numpy python scripts/export_http_db.py \
               --from-release "$v" \
               --pq-m "$pq_m" \

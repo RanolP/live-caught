@@ -79,7 +79,7 @@ def edit_html(html: str, version: str, scores: dict[str, float]) -> str:
 
 def edit_readme(readme: str, version: str, scores: dict[str, float]) -> tuple[str, str]:
     section = re.search(
-        r"^## Benchmark Summary \(`v[\d.]+`\)\n(?P<intro>.*?)^(?P<table>\| Row \|[^\n]*\n(?:\|[^\n]*\n)+)",
+        r"^## Benchmark Summary \(`v[^`]+`\)\n(?P<intro>.*?)^(?P<table>\| Row \|[^\n]*\n(?:\|[^\n]*\n)+)",
         readme, re.M | re.S,
     )
     if section is None:
@@ -144,8 +144,8 @@ def require_clean_main() -> None:
 
 
 def version_arg(value: str) -> str:
-    if re.fullmatch(r"v(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}", value) is None:
-        raise argparse.ArgumentTypeError("expected vMAJOR.MINOR.PATCH")
+    if re.fullmatch(r"v(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}(?:-pre\.[1-9]\d*)?", value) is None:
+        raise argparse.ArgumentTypeError("expected vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-pre.N")
     return value
 
 
@@ -163,6 +163,8 @@ def main() -> None:
     args = parser.parse_args()
     if args.prerelease and not args.publish:
         parser.error("--prerelease needs --publish")
+    if args.publish and args.prerelease != ("-pre." in args.version):
+        parser.error("a pre-release is versioned vX.Y.Z-pre.N and published with --prerelease; vX.Y.Z is the final release")
     db_versions = next(line for line in (ROOT / ".github/workflows/deploy-db-pages.yml").read_text().splitlines() if "DB_VERSIONS:" in line)
     if args.publish and not args.prerelease and args.version not in db_versions.split():
         parser.error(f"add {args.version} to DB_VERSIONS in deploy-db-pages.yml first, or its DB will not be on the site")

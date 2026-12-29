@@ -44,7 +44,7 @@ def embed(audio: Path, onnx: Path, threads: int) -> np.ndarray:
 def replay(db_dir: str, emb: np.ndarray, keep_reads: bool, nprobe: int = 2) -> dict:
     db = HttpVectorDB(db_dir, keep_reads=keep_reads)
     st = db.transport_stats()
-    open_bytes = st.bytes_read
+    open_bytes, open_requests = st.bytes_read, st.range_requests
     rows = []  # per step: stage-1 bytes, stage-2 bytes, requests, stage-1 ms, stage-2 ms
     for i in range(len(emb)):
         s1b = s2b = 0
@@ -64,6 +64,7 @@ def replay(db_dir: str, emb: np.ndarray, keep_reads: bool, nprobe: int = 2) -> d
     kb = a[:, :2].sum(1) / 1e3
     mins = len(a) * HOP_S / 60
     n10 = int(600 / HOP_S)
+    n30 = 3 * n10
     return {
         "steps": len(a), "db_total_mb": round(db.manifest["stats"]["total_bytes"] / 1e6, 2),
         "open_kb": round(open_bytes / 1e3, 1),
@@ -73,6 +74,7 @@ def replay(db_dir: str, emb: np.ndarray, keep_reads: bool, nprobe: int = 2) -> d
         "mb_per_minute": round(kb.sum() / 1e3 / mins, 2), "mb_total": round(kb.sum() / 1e3, 1),
         "lookup_ms_per_step": {"mean": round(a[:, 3:].sum(1).mean(), 1), "p95": round(float(np.percentile(a[:, 3:].sum(1), 95)), 1)},
         "mb_per_minute_by_10min": [round(kb[j : j + n10].sum() / 1e3 / (len(kb[j : j + n10]) * HOP_S / 60), 2) for j in range(0, len(kb), n10)],
+        "first_30min": {"mb": round(open_bytes / 1e6 + kb[:n30].sum() / 1e3, 1), "requests": open_requests + int(a[:n30, 2].sum())},  # opening included
         "cache_hit_rate": round(st.cache_hits / max(1, st.cache_hits + st.cache_misses), 3),
         "resident_mb": round(db.memory_bytes()["total_resident_bytes"] / 1e6, 2),
     }

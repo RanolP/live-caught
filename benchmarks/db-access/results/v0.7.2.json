@@ -97,7 +97,11 @@
     0.03
    ],
    "cache_hit_rate": 0.665,
-   "resident_mb": 17.17
+   "resident_mb": 17.17,
+   "first_30min": {
+    "mb": 10.6,
+    "requests": 530
+   }
   },
   "keep_reads_nprobe16": {
    "steps": 2813,
@@ -234,7 +238,11 @@
     0.01
    ],
    "cache_hit_rate": 0.645,
-   "resident_mb": 17.27
+   "resident_mb": 17.27,
+   "first_30min": {
+    "mb": 13.3,
+    "requests": 715
+   }
   },
   "keep_reads_nprobe16": {
    "steps": 3272,

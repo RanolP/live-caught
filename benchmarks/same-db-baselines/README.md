@@ -64,7 +64,7 @@ Re-MOVE and hashprint do not fit this table's columns, so their cost is given he
 | Re-MOVE | 2.26M (+0.43M crema chord model) | 256 | 120 s | 1265 (1263-1306): crema-PCP 1125, Re-MOVE 149 | one 256-d dot product per arrangement | 1,376 x 256 fp32, 1.4 MB |
 | hashprint | 154,880 filter coefficients (+1.67M CQT kernel elements) | 64 bits per 12.3 ms frame | 6 s | 14.1 (14.0-15.9): CQT 12.6, hashing 1.6 | GPU: about 50 ms per window (B=3 pre-search) + about 50 ms rescoring of the top 20, one run | 26.8M hashprints x 9 shifts x 8 bytes, 1.93 GB |
 
-Reference DB each alone column searches, for the 1,376 arrangements (site's "Reference DB size" row): CLEWS 131.5 MB (64,204 x 1024), CQTNet 3.9 MB (6,487 x 300), DVINet+ 6.6 MB (6,487 x 512), CoverHunterC 16.4 MB (64,204 x 128), ByteCover2x 19.9 MB (6,487 x 1536), all fp16 `ref_native.npy`; Re-MOVE 1.4 MB; hashprint 1,933.0 MB. live-caught's is the whole release DB, 70.4 MB (`results/ours/sizes.json`).
+Reference DB each alone column searches, for the 1,376 arrangements (site's "Reference data read, first 30 min" row; each is loaded whole, so one read): CLEWS 131.5 MB (64,204 x 1024), CQTNet 3.9 MB (6,487 x 300), DVINet+ 6.6 MB (6,487 x 512), CoverHunterC 16.4 MB (64,204 x 128), ByteCover2x 19.9 MB (6,487 x 1536), all fp16 `ref_native.npy`; Re-MOVE 1.4 MB; hashprint 1,933.0 MB. live-caught reads parts of its DB, so its two figures come from [`db-access`](../db-access/README.md).
 
 Re-MOVE recomputing every 120 s window costs about 152 s of CPU per hour of stream. Re-MOVE runs on tensorflow-cpu 2.2.0, hashprint on torch.
 

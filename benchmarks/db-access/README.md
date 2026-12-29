@@ -44,12 +44,12 @@ The labelled song is ranked first / is among the candidates, in % of windows:
 - Both causes of the recall gap count: the 16-byte vectors and probing only 2 leaves.
 - The site's scores come from the exact index, so these byte counts do not describe the system that earned them. The effect on the final timeline is not measured.
 
-The site's row "Reference data read per stream" is the v0.7.2 DB (16 bytes, `nprobe=8`, opening included), mean of A1 and A2: 15.8 MB (`results/v0.7.2.json`). The other models load their whole reference DB, so their figure is its size.
+The site's rows "Reference data read, first 30 min" and "Read requests, first 30 min" are the v0.7.2 DB (16 bytes, `nprobe=8`, opening included; `first_30min` in `results/v0.7.2.json`), mean of A1 (10.6 MB, 530 requests) and A2 (13.3 MB, 715 requests). The first 30 minutes hold most of the reads, because blobs are kept. The other models load their whole reference DB once, so their figures are its size and one request.
 
 ## Reproduce
 
 Needs the VOD audio and the v0.8.0 release files. Export the DB with `scripts/export_http_db.py` (add `--pq-m 16` for the 16-byte one), then:
 
 ```sh
-uv run python benchmarks/db-access/run.py data/demo_vods/3TCowdo4WN4.opus data/demo_vods/8Xlc9NOKjMY.opus --onnx artifacts/release/cqt_resnet_p_db_only_8s_v0.8.0_singing_uint8.onnx --db <exported db dir> --exact artifacts/release/live_caught_music_db_v0.8.0.lcvdb.npz artifacts/release/catalog_works_v0.8.0.jsonl --probe-url https://ranolp.github.io/live-caught/db/v0.8.0/ --out benchmarks/db-access/results/v0.8.0-pq32.json
+uv run python benchmarks/db-access/run.py data/demo_vods/3TCowdo4WN4.opus data/demo_vods/8Xlc9NOKjMY.opus --onnx artifacts/release/cqt_resnet_p_db_only_8s_v0.8.0_singing_uint8.onnx --db <exported db dir> --exact artifacts/release/live_caught_music_db_v0.8.0.lcvdb.npz artifacts/release/catalog_works_v0.8.0.jsonl --probe-url https://ranolp.github.io/live-caught/db/v0.8.0-pre.1/ --out benchmarks/db-access/results/v0.8.0-pq32.json
 ```
