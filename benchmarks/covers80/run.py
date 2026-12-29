@@ -232,7 +232,7 @@ def cmd_embed_ours(a) -> None:
         x = decode_audio_16k_mono(t["path"])
         cqt = fe.log_cqt(x, cmvn=False)
         with torch.no_grad():
-            e, _ = G.encode_gpu(model, None, torch.from_numpy(cqt), hop_f=50, win_f=200, batch=a.bs)
+            e, _ = G.encode_gpu(model, None, torch.from_numpy(cqt), hop_f=50, win_f=a.win_f, batch=a.bs)
         np.save(f, e.cpu().numpy().astype(np.float32))
         done += 1
         g(f"track {t['id']}")
@@ -251,7 +251,8 @@ def cmd_embed_ours(a) -> None:
         e = np.ascontiguousarray(np.concatenate([embs[i] for i in ids]), dtype=np.float32)
         sid = np.concatenate([np.full(len(embs[i]), k) for k, i in enumerate(ids)])
         off = np.concatenate([np.arange(len(embs[i])) * 2.0 for i in ids])
-        idx = types.SimpleNamespace(embeddings=e, song_ids=sid, arrangement_ids=np.zeros(len(e), np.int64), offsets_s=off)
+        idx = types.SimpleNamespace(embeddings=e, song_ids=sid, arrangement_ids=np.zeros(len(e), np.int64), offsets_s=off,
+                                    s1_scale=1.0, s1_offset=0.0)
         assert len(e) >= 2000, "ref_hubness samples 2000 rows"
         return G.Stage1Index(idx, G.ref_hubness(idx))
 
@@ -288,7 +289,7 @@ def cmd_embed_ours(a) -> None:
     for M in CTX.values():
         scores[f"s1_m{M}"] = {"p160": p160[M], "p80": p80[M]}
     stats.update(score_wall_s=time.perf_counter() - t1, score_peak_gpu_alloc_mib=torch.cuda.max_memory_allocated() / 2**20,
-                 encoder=Path(model_path).name, encoder_sha256=sha256(model_path), window_s=8.0, hop_s=2.0, batch=a.bs,
+                 encoder=Path(model_path).name, encoder_sha256=sha256(model_path), window_s=a.win_f / 25, hop_s=2.0, batch=a.bs,
                  windows=int(sum(map(len, embs))), torch=torch.__version__, gpu=torch.cuda.get_device_name(0))
     save_scores(tag, scores, stats)
 
@@ -523,6 +524,7 @@ def main() -> None:
     p = sub.add_parser("embed-ours", help="repo env: our 8 s windows + all our score matrices (resumable)")
     p.add_argument("--model", type=Path)
     p.add_argument("--out-tag")
+    p.add_argument("--win-f", type=int, default=200, help="window length in 40 ms frames")
     p.add_argument("--bs", type=int, default=64)
     p.add_argument("--max-gib", type=float, default=6.0)
     p.add_argument("--max-min", type=float, default=9.5)

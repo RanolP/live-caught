@@ -244,11 +244,11 @@ class CQTMobileNet(nn.Module):
 
 class BasicBlock2D(nn.Module):
     def __init__(
-        self, in_c: int, out_c: int, stride: tuple[int, int] = (1, 1), dilation: int = 1
+        self, in_c: int, out_c: int, stride: tuple[int, int] = (1, 1), dilation: int = 1, ibn: bool = False
     ) -> None:
         super().__init__()
         self.conv1 = nn.Conv2d(in_c, out_c, kernel_size=3, stride=stride, padding=1, bias=False)
-        self.bn1 = nn.BatchNorm2d(out_c)
+        self.bn1 = IBN2d(out_c) if ibn else nn.BatchNorm2d(out_c)
         self.conv2 = nn.Conv2d(
             out_c, out_c, kernel_size=3, padding=(1, dilation), dilation=(1, dilation), bias=False
         )
@@ -330,10 +330,16 @@ class TemporalBottleneck(nn.Module):
 
 
 class CQTResNetCover(nn.Module):
-    """Cover encoder with an octave-wide stem and dilated temporal context."""
+    """Cover encoder with an octave-wide stem and dilated temporal context.
+
+    `ibn` puts half InstanceNorm on the first convolution of the blocks in stages 1-3; stem, skip paths and stage 4 stay
+    BatchNorm, because normalising the skip path too lost talk rejection (docs/experiments.md). `fine_freq` keeps the
+    frequency axis at stage 3, so stage 4 ends at 4 semitones per bin instead of 8.
+    """
 
     def __init__(
-        self, base_c: int = 48, blocks: tuple[int, int, int, int] = (1, 2, 2, 2), embed_dim: int = 128
+        self, base_c: int = 48, blocks: tuple[int, int, int, int] = (1, 2, 2, 2), embed_dim: int = 128,
+        ibn: bool = False, fine_freq: bool = False,
     ) -> None:
         super().__init__()
         if len(blocks) != 4 or min(blocks) < 1:
@@ -344,13 +350,15 @@ class CQTResNetCover(nn.Module):
             nn.BatchNorm2d(c),
             nn.ReLU(inplace=True),
         )
+        if fine_freq:
+            self.register_buffer("fine_freq", torch.ones(()))  # strides leave no other trace in a state dict
         layers = []
         in_c = c
-        for depth, out_c, stride, dilation in zip(
-            blocks, (c, 2 * c, 4 * c, 6 * c), ((1, 1), (2, 2), (2, 2), (2, 1)), (1, 2, 2, 2)
-        ):
-            layers.append(BasicBlock2D(in_c, out_c, stride, dilation))
-            layers.extend(BasicBlock2D(out_c, out_c, dilation=dilation) for _ in range(depth - 1))
+        for stage, (depth, out_c, stride, dilation) in enumerate(zip(
+            blocks, (c, 2 * c, 4 * c, 6 * c), ((1, 1), (2, 2), (1 if fine_freq else 2, 2), (2, 1)), (1, 2, 2, 2)
+        )):
+            layers.append(BasicBlock2D(in_c, out_c, stride, dilation, ibn and stage < 3))
+            layers.extend(BasicBlock2D(out_c, out_c, dilation=dilation, ibn=ibn and stage < 3) for _ in range(depth - 1))
             in_c = out_c
         self.stages = nn.Sequential(*layers)
         self.freq_pool = ChannelFreqGeMPool(6 * c)
@@ -393,7 +401,8 @@ def load_encoder(path: str | "Path", device: str | torch.device = "cpu") -> nn.M
                 blocks.append(count)
         if len(blocks) != 4:
             raise ValueError(f"cannot infer Cover stage depths from {path}: {blocks}")
-        model = CQTResNetCover(base_c=base_c, blocks=tuple(blocks), embed_dim=embed_dim)
+        model = CQTResNetCover(base_c=base_c, blocks=tuple(blocks), embed_dim=embed_dim,
+                               ibn="stages.0.bn1.inorm.weight" in sd, fine_freq="fine_freq" in sd)
     else:
         model = CQTResNetPrecision(base_c=base_c, embed_dim=embed_dim)
     model.load_state_dict(sd)

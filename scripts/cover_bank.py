@@ -118,25 +118,26 @@ def _qpath(job):
     return qpath(*job)
 
 
-def teacher():
+def teacher(vids=None, audio=COV / "audio", out=OUT):
     sys.path.insert(0, str(ROOT / "benchmarks/same-db-baselines"))
     import run as R
     torch = (R.select_model("clews"), R.clews_setup())[1]
     torch.cuda.set_per_process_memory_fraction(min(1.0, 3.8 * 2**30 / torch.cuda.get_device_properties(0).total_memory))
     emb = R.Embedder(R.clews_model(), bs=16)
-    OUT.mkdir(parents=True, exist_ok=True)
-    todo = [r["video_id"] for r in json.loads(SPLIT.read_text())["files"] if not (OUT / f"{r['video_id']}.npy").exists()]
+    out.mkdir(parents=True, exist_ok=True)
+    vids = vids or [r["video_id"] for r in json.loads(SPLIT.read_text())["files"]]
+    todo = [v for v in vids if not (out / f"{v}.npy").exists()]
     print(len(todo), "files", flush=True)
     with ThreadPoolExecutor(3) as ex:
         for i in range(0, len(todo), 12):
             part = todo[i:i + 12]
-            for vid, x in zip(part, ex.map(lambda v: R.decode(COV / f"audio/{v}.opus"), part)):
+            for vid, x in zip(part, ex.map(lambda v: R.decode(audio / f"{v}.opus"), part)):
                 d = len(x) / R.SR
                 off = np.arange(0, max(0.0, d - 8) + 1e-6, 2.0)
                 z = emb.run_starts(x, np.clip(off - R.CENTER, 0, max(0.0, d - R.WIN)))
-                tmp = OUT / f"{vid}.tmp.npy"
+                tmp = out / f"{vid}.tmp.npy"
                 np.save(tmp, z.astype(np.float16))
-                tmp.rename(OUT / f"{vid}.npy")
+                tmp.rename(out / f"{vid}.npy")
             if i % 120 == 0:
                 print(i + len(part), "/", len(todo), "peak MiB", torch.cuda.max_memory_reserved() >> 20, flush=True)
     print("done", flush=True)

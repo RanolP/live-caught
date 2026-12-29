@@ -26,7 +26,7 @@ HERE = Path(__file__).parent
 REL = ROOT / "artifacts/release"
 # the same performance uploaded twice; the first upload is scored
 DUPLICATES = {"P02L99SRW9E", "5Zj-oJg0Wlo", "9zKDFx5gA8U"}
-CTX = {8: 1, 24: 9}  # context seconds -> 8 s windows at a 2 s hop
+CTX = (8, 24)  # context seconds, cut into the DB's windows (8 s ones when the context is shorter) at a 2 s hop
 
 
 def read(p):
@@ -45,6 +45,7 @@ def main():
     ap.add_argument("--out", type=Path, default=HERE / "results/livecaught.json")
     ap.add_argument("--db-from-bank", action="store_true")
     ap.add_argument("--deformer-heldout", action="store_true")
+    ap.add_argument("--win-f", type=int, default=200, help="DB window in frames of 40 ms, with --db-from-bank")
     a = ap.parse_args()
     if not a.db_from_bank and (a.model == ap.get_default("model")) != (a.db == ap.get_default("db")):
         ap.error("--model and --db go together: the DB must be embedded with the same encoder")
@@ -82,7 +83,7 @@ def main():
         canonical_ids = {song: i for i, song in enumerate(sorted(set(canonical.values())))}
         for n, key in enumerate(keys):
             start, length = bank_idx[key]
-            starts = np.arange(0, max(1, length - 200 + 1), 50)
+            starts = np.arange(0, max(1, length - a.win_f + 1), 50)
             offsets.extend((starts / 25).tolist())
             song_ids.extend([canonical_ids[canonical[key]]] * len(starts))
             arrangement_ids.extend([n] * len(starts))
@@ -91,11 +92,11 @@ def main():
         for key in keys:
             start, length = bank_idx[key]
             cqt = torch.from_numpy(np.asarray(mem[start:start + length]).copy()).float().div_(15).cuda()
-            starts = torch.arange(0, max(1, length - 200 + 1), 50, device="cuda")
+            starts = torch.arange(0, max(1, length - a.win_f + 1), 50, device="cuda")
             chunks = []
             with torch.no_grad():
                 for st in starts.split(256):
-                    frame = st[:, None] + torch.arange(200, device="cuda")
+                    frame = (st[:, None] + torch.arange(a.win_f, device="cuda")).clamp_(max=length - 1)
                     x = cqt[frame].transpose(1, 2)[:, None]
                     x = (x - x.mean((2, 3), keepdim=True)) / (x.std((2, 3), keepdim=True) + 1e-5)
                     with torch.autocast("cuda", dtype=torch.bfloat16): chunks.append(model(x).float().cpu().numpy())
@@ -103,7 +104,8 @@ def main():
         from types import SimpleNamespace
         idx = SimpleNamespace(embeddings=np.concatenate(vectors), song_ids=np.asarray(song_ids),
                               arrangement_ids=np.asarray(arrangement_ids), offsets_s=np.asarray(offsets),
-                              idx_to_canonical_id={i: s for s, i in canonical_ids.items()})
+                              idx_to_canonical_id={i: s for s, i in canonical_ids.items()},
+                              s1_scale=1.0, s1_offset=0.0)
     else:
         idx = ExternalVectorDB.load(a.db).to_shingle_index(SongCatalog.load(a.works))
     _, hub = G.db_setup(idx)
@@ -120,11 +122,12 @@ def main():
             skipped[cond + (":no_audio" if path is None else ":not_in_db")].append(vid)
             continue
         cqt = torch.from_numpy(fe.log_cqt(decode_audio_16k_mono(path), cmvn=False))
-        emb, _ = G.encode_gpu(model, None, cqt)
-        cand_rows = s1.rows(emb)
-        rec = {"cond": cond, "work_id": wid, "video_id": vid, "steps": len(emb)}
-        for c, m in CTX.items():
-            sid = s1.candidates(cand_rows, m)[0].cpu().numpy()[: max(1, len(emb) - m + 1)]
+        n = max(1, (cqt.shape[1] - 200) // 50 + 1)
+        found = {w: s1.rows(G.encode_gpu(model, None, cqt, win_f=w)[0]) for w in {min(a.win_f, c * 25, cqt.shape[1]) for c in CTX}}
+        rec = {"cond": cond, "work_id": wid, "video_id": vid, "steps": n}
+        for c in CTX:
+            w = min(a.win_f, c * 25, cqt.shape[1])
+            sid = s1.candidates(found[w], (c * 25 - w) // 50 + 1)[0].cpu().numpy()[: max(1, n - (c - 8) // 2)]
             hit = np.array([[s >= 0 and group[int(s)] == find(wid) for s in r] for r in sid])
             rec[f"top1_{c}s"], rec[f"top5_{c}s"] = float(hit[:, 0].mean()), float(hit[:, :5].any(1).mean())
         out.append(rec)
