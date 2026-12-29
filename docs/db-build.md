@@ -12,6 +12,8 @@ The music DB is rebuilt from the catalog, never edited in place (see `docs/catal
 2. **embed**: decode opus to PCM, compute the CQT and run the model, batched on the GPU. Its output is keyed by (source video id, model id). The CQT settings belong to the model, so they live in this step. Whether the CQT runs fast enough on the GPU is not yet measured.
 3. **compile**: read the catalog, attach each source's embeddings to its work's `song_id`, and write the full-vector `.lcvdb.npz` plus the HTTP B+Tree DB (a read-only projection).
 
+Each source also gets band-level rows (`src/live_caught/position.py`): 12 bands, 12.5 rows a second, 2 bits a value, about 9 KB for a 4-minute song. They tell repeated passages of one song apart. The HTTP DB keeps them in packs of their own (`s2_lv_pack_XXXX.bin`), so a client reads them only for the recording it is following.
+
 ## Why the cache keys are source ids
 
 Download and embedding results are keyed by the source video id, not by `song_id`. A merge, a moved URL or a renamed source key changes only the catalog, so only `compile` reruns. `prepare` runs only for new sources. `embed` runs for new sources, and for every source when the model changes.

@@ -11,7 +11,8 @@ Prints PT-vs-quantized cosine on random CQT input and 1-thread CPU latency for e
 
 With a third argument, a singing-head checkpoint, it also writes `<stem>_singing_uint8.onnx`: the same encoder plus
 the head, outputs `embedding` [N,128] and `singing` [N] (P(singing)) from one forward pass, and its float16 twin
-`<stem>_singing_fp16.onnx`.
+`<stem>_singing_fp16.onnx`. `<stem>_singing_uint8_batch.onnx` is the uint8 file for WebGPU batches: row i of a batch
+gives what the uint8 file gives for window i alone (see onnx_per_row.py), where the other files' rows can differ.
 """
 from __future__ import annotations
 
@@ -33,10 +34,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from live_caught.models import CQTResNetCover, load_encoder  # noqa: E402
 from live_caught.singing import SingingHead  # noqa: E402
+from onnx_per_row import per_row  # noqa: E402
 
 FP16 = None  # weight type marker: float16 conversion instead of quantization
+PER_ROW = "per_row"  # weight type marker: the QUInt8 file, rewritten to quantize each batch row on its own
+BATCH_TOLERANCE = 1e-5  # largest output difference between a batch row and the uint8 file alone; measured 0 on this CPU
 ENCODER_EXPORTS = (("int8", QuantType.QInt8), ("uint8", QuantType.QUInt8), ("fp16", FP16))
-SINGING_EXPORTS = (("singing_uint8", QuantType.QUInt8), ("singing_fp16", FP16))
+SINGING_EXPORTS = (("singing_uint8", QuantType.QUInt8), ("singing_fp16", FP16), ("singing_uint8_batch", PER_ROW))
 # CQTResNetCover layers that stay float32 in the int8 files. Fully quantized, one of 230 real stream windows falls to
 # cosine 0.917 (outliers in the stem's output); with these in float32 the worst is 0.999, at the same speed.
 COVER_FLOAT_LAYERS = ("/stem/", "/stages.0/", "/stages.1/", "/stages.2/", "/neck/", "/time_pool/", "/head/")
@@ -84,6 +88,8 @@ def export_onnx(
             for (suffix, weight_type), out in zip(exports, outs):
                 if weight_type is FP16:
                     onnx.save(convert_float_to_float16(onnx.load(fp32), keep_io_types=True), out)
+                elif weight_type is PER_ROW:
+                    onnx.save(per_row(onnx.load(stem.with_name(f"{stem.name}_singing_uint8.onnx"))), out)
                 else:
                     keep = [n.name for n in onnx.load(fp32).graph.node if n.op_type in ("Conv", "MatMul", "Gemm")
                             and any(layer in n.name for layer in COVER_FLOAT_LAYERS)] if isinstance(model, CQTResNetCover) else []
@@ -99,6 +105,14 @@ def export_onnx(
                     cos.append(float(ref_e @ got_e / (np.linalg.norm(ref_e) * np.linalg.norm(got_e))))
                     if isinstance(ref, tuple):
                         dp.append(abs(float(ref[1][0]) - float(got[1][0])))
+
+                if weight_type is PER_ROW:
+                    alone = ort.InferenceSession(str(stem.with_name(f"{stem.name}_singing_uint8.onnx")), options, providers=["CPUExecutionProvider"])
+                    singles = [np.concatenate(o) for o in zip(*(alone.run(None, {"cqt": p.numpy()}) for p in probes))]
+                    apart = max(float(np.abs(a - b).max()) for a, b in zip(rows, singles))
+                    print(f"{out.name} batch-vs-uint8-alone max |d| {apart:.1e}", flush=True)
+                    if not apart <= BATCH_TOLERANCE:
+                        failures.append(f"{out.name}: batch row differs from the uint8 file alone by {apart:.1e} (allowed {BATCH_TOLERANCE:.0e})")
 
                 minimum = float(np.min(cos))
                 detail = f"PT-vs-{suffix} cos mean {np.mean(cos):.5f} min {minimum:.5f}"
