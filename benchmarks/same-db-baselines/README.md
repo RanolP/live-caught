@@ -82,7 +82,7 @@ CLEWS inside our pipeline costs about 2,474 s of CPU per hour of stream (0.69x r
   - CLEWS and DVINet+ are identical on `3TCowdo4WN4`. CQTNet and ByteCover2x turn the song at 5551.4-5585.8 s (`65f924a3-f2fd-4c4a-bf39-58d755ecec28`) into Unknown Song.
   - All five name 야화 (`7d5c6bc3-df3a-46af-97c3-384c08fa3c88`) at 5688.8-5953.6 s of `8Xlc9NOKjMY`, which v0.7.2 leaves as Unknown Song. For CLEWS, CQTNet, DVINet+ and ByteCover2x that is the only difference on this recording.
   - CoverHunterC also names a song at 3544.4-3574.2 s of `3TCowdo4WN4`, where none is sung, and loses the song at 4172.0-4409.8 s of `8Xlc9NOKjMY`.
-- **The test recording is hard for every column.** In the pipeline the five models find 24.2 to 48.5 of its database songs, v0.7.2 45.5 and v0.8.0-pre.2 42.4. The streamer plays many recordings of their own covers there, and No false alarm is -72.1 for v0.7.2, -98.3 for v0.8.0-pre.2 and -69.7 to 1.5 for the five models. CoverHunterC's No misidentification is -2387.0 on it, which is what takes its mean to 39.2.
+- **The test recording is hard for every column.** In the pipeline the five models find 24.2 to 48.5 of its database songs, v0.7.2 45.5 and v0.8.0-pre.2 42.4. Songs are named over long stretches labelled Not Singing (878 s for v0.8.0-pre.2, 743 s of it in the first 25 minutes); the two near the end, 135 s, are recordings of the streamer's own covers. No false alarm is -72.1 for v0.7.2, -98.3 for v0.8.0-pre.2 and -69.7 to 1.5 for the five models. CoverHunterC's No misidentification is -2387.0 on it, which is what takes its mean to 39.2.
 
 ## Caveats
 
