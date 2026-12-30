@@ -30,6 +30,24 @@ const nameOf = (r: GtRange) => {
 };
 const say = (text: string, bad = false) => { $("msg").textContent = text; $("msg").className = bad ? "bad" : ""; };
 
+// ---------------------------------------------------------------- links: #gt=<video id>&t=2:58:46
+/** The recording a link names and the time to open it at, in seconds; the time is h:mm:ss, m:ss or seconds. */
+function link() {
+  const q = new URLSearchParams(location.hash.slice(1)), t = /^\d+(:\d+){0,2}(\.\d+)?/.exec(q.get("t") ?? "");
+  return { id: q.get("gt") ?? "", at: t ? t[0].split(":").reduce((sum, n) => sum * 60 + Number(n), 0) : null };
+}
+function visit(t: number | null) {
+  if (!gt || t === null) return;
+  sel = indexAt(gt, t); seek(t); setView(t - view.span / 2, view.span); render();
+}
+window.addEventListener("hashchange", () => {
+  const to = link();
+  if (!to.id || $("ground-truth").hidden) return;
+  if (to.id === gt?.video_id) return visit(to.at);
+  select.value = to.id;
+  void open(to.id).catch((e) => say(String(e), true));
+});
+
 // ---------------------------------------------------------------- load and save
 export async function listGroundTruth() {
   const [files, works] = await Promise.all([api("/gt"), api("/works?q=")]);
@@ -38,7 +56,7 @@ export async function listGroundTruth() {
     const name = `${titles.join(" / ")} - ${Array.isArray(w.artist_names) ? w.artist_names.join(", ") : ""}`;
     return [id, { id, name, search: normal(name) }];
   }));
-  const keep = gt?.video_id ?? decodeURIComponent(location.hash.split("=")[1] ?? "");
+  const keep = gt?.video_id ?? link().id;
   select.replaceChildren(new Option("Choose a recording", ""));
   for (const g of rows(files) as Gt[]) {
     const done = g.ranges.filter((r) => r.reviewed).length;
@@ -59,10 +77,12 @@ async function open(id: string) {
   undo = []; redo = []; markedStart = null; wave = new Uint8Array();
   approve.checked = gt.pairing?.approved === true;
   $("app").hidden = false;
-  history.replaceState(null, "", "#gt=" + encodeURIComponent(id));
+  const to = link();
+  if (to.id !== id) history.replaceState(null, "", "#gt=" + encodeURIComponent(id));
   video.src = `/api/gt/${encodeURIComponent(id)}/media`;
   sel = Math.max(0, gt.ranges.findIndex((r) => !r.reviewed));
   render(); goTo(sel, "start");
+  if (to.id === id) visit(to.at);
   say(gt.status === "confirmed" ? "Confirmed" : "Draft");
   select.blur();
   const bytes = await fetch(`/api/gt/${encodeURIComponent(id)}/wave`);
