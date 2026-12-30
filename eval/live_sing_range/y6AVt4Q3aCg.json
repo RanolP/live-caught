@@ -98,11 +98,8 @@
    "index": 11,
    "title": "king",
    "artist": "카나리아",
-   "label": "Unknown Song",
-   "match": "unsure",
-   "candidates": [
-    "b20c2a0a-33f5-4e90-8792-91a63ae3750f"
-   ]
+   "label": "b20c2a0a-33f5-4e90-8792-91a63ae3750f",
+   "match": "matched"
   },
   {
    "index": 12,
@@ -115,7 +112,7 @@
    "index": 13,
    "title": "꽃다발 (미완성)",
    "artist": "backnumber",
-   "label": "3354629f-0f61-432d-8de6-4d313a5ce70b",
+   "label": "Unknown Song",
    "match": "matched"
   },
   {
@@ -142,276 +139,682 @@
  ],
  "ranges": [
   {
-   "start": 0.0,
-   "end": 2443.0,
+   "start": 0,
+   "end": 2347.8,
    "label": "Not Singing",
-   "proposed_start": 0.0,
-   "proposed_end": 2443.0
+   "proposed_start": 0,
+   "proposed_end": 2443,
+   "reviewed": true
   },
   {
-   "start": 2443.0,
-   "end": 2533.0,
+   "start": 2347.8,
+   "end": 2633,
    "label": "b70ff9f7-2922-4ba8-adea-9944dd320e93",
-   "proposed_start": 2443.0,
-   "proposed_end": 2533.0,
+   "proposed_start": 2443,
+   "proposed_end": 2533,
    "setlist_index": 0,
-   "support": 0.0
+   "support": 0,
+   "reviewed": true
   },
   {
-   "start": 2533.0,
-   "end": 2623.0,
+   "start": 2633,
+   "end": 2772.7,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 2772.7,
+   "end": 2984.6,
    "label": "63f2613a-95c0-4094-aa64-1be9d6f2f6e6",
-   "proposed_start": 2533.0,
-   "proposed_end": 2623.0,
+   "proposed_start": 2533,
+   "proposed_end": 2623,
    "setlist_index": 1,
-   "support": 0.0
+   "support": 0,
+   "reviewed": true
   },
   {
-   "start": 2623.0,
-   "end": 3229.0,
+   "start": 2984.6,
+   "end": 3214.7,
    "label": "Not Singing",
-   "proposed_start": 2623.0,
-   "proposed_end": 3229.0
+   "proposed_start": 2623,
+   "proposed_end": 3229,
+   "reviewed": true
   },
   {
-   "start": 3229.0,
-   "end": 3319.0,
+   "start": 3214.7,
+   "end": 3574,
    "label": "8de411a0-bd59-4e84-bcc4-b062f92e87b2",
-   "proposed_start": 3229.0,
-   "proposed_end": 3319.0,
+   "proposed_start": 3229,
+   "proposed_end": 3319,
    "setlist_index": 2,
-   "support": 0.0
+   "support": 0,
+   "reviewed": true
   },
   {
-   "start": 3319.0,
-   "end": 3453.0,
+   "start": 3574,
+   "end": 3593.8,
    "label": "Not Singing",
-   "proposed_start": 3319.0,
-   "proposed_end": 3453.0
+   "proposed_start": 3319,
+   "proposed_end": 3453,
+   "reviewed": true
   },
   {
-   "start": 3453.0,
-   "end": 3543.0,
+   "start": 3593.8,
+   "end": 3595.9,
    "label": "bffd7f2d-1f3d-47d0-9eaf-830563d06732",
-   "proposed_start": 3453.0,
-   "proposed_end": 3543.0,
+   "proposed_start": 3453,
+   "proposed_end": 3543,
    "setlist_index": 3,
-   "support": 0.0
+   "support": 0,
+   "reviewed": true
   },
   {
-   "start": 3543.0,
-   "end": 3907.0,
+   "start": 3595.9,
+   "end": 3602.8,
    "label": "Not Singing",
-   "proposed_start": 3543.0,
-   "proposed_end": 3907.0
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 3907.0,
-   "end": 4133.0,
+   "start": 3602.8,
+   "end": 3823.6,
+   "label": "bffd7f2d-1f3d-47d0-9eaf-830563d06732",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 3,
+   "support": 0,
+   "reviewed": true
+  },
+  {
+   "start": 3823.6,
+   "end": 3907,
+   "label": "Not Singing",
+   "proposed_start": 3543,
+   "proposed_end": 3907,
+   "reviewed": true
+  },
+  {
+   "start": 3907,
+   "end": 4134.9,
    "label": "2c50d137-269b-4dc2-af5d-01f8b16a3577",
-   "proposed_start": 3907.0,
-   "proposed_end": 4133.0,
+   "proposed_start": 3907,
+   "proposed_end": 4133,
    "setlist_index": 4,
-   "support": 1.0
+   "support": 1,
+   "reviewed": true
   },
   {
-   "start": 4133.0,
-   "end": 4257.0,
+   "start": 4134.9,
+   "end": 4264.1,
    "label": "Not Singing",
-   "proposed_start": 4133.0,
-   "proposed_end": 4257.0
+   "proposed_start": 4133,
+   "proposed_end": 4257,
+   "reviewed": true
   },
   {
-   "start": 4257.0,
-   "end": 4455.0,
+   "start": 4264.1,
+   "end": 4461.3,
    "label": "0c9cacac-9548-4d45-adf1-9fd6b3b4bc1c",
-   "proposed_start": 4257.0,
-   "proposed_end": 4455.0,
+   "proposed_start": 4257,
+   "proposed_end": 4455,
    "setlist_index": 5,
-   "support": 1.0
+   "support": 1,
+   "reviewed": true
   },
   {
-   "start": 4455.0,
-   "end": 4989.0,
+   "start": 4461.3,
+   "end": 4599.2,
    "label": "Not Singing",
-   "proposed_start": 4455.0,
-   "proposed_end": 4989.0
+   "proposed_start": 4455,
+   "proposed_end": 4989,
+   "reviewed": true
   },
   {
-   "start": 4989.0,
-   "end": 5079.0,
+   "start": 4599.2,
+   "end": 4798.5,
    "label": "1d36ac4f-75c8-4785-9eab-f039a030b954",
-   "proposed_start": 4989.0,
-   "proposed_end": 5079.0,
+   "proposed_start": 4989,
+   "proposed_end": 5079,
    "setlist_index": 6,
-   "support": 0.0
+   "support": 0,
+   "reviewed": true
   },
   {
-   "start": 5079.0,
-   "end": 5117.0,
+   "start": 4798.5,
+   "end": 4942.4,
    "label": "Not Singing",
-   "proposed_start": 5079.0,
-   "proposed_end": 5117.0
+   "proposed_start": 5079,
+   "proposed_end": 5117,
+   "reviewed": true
   },
   {
-   "start": 5117.0,
-   "end": 5207.0,
+   "start": 4942.4,
+   "end": 4951.9,
    "label": "740fcbf5-073e-497a-b3b9-5d90082b85e3",
-   "proposed_start": 5117.0,
-   "proposed_end": 5207.0,
+   "proposed_start": 5117,
+   "proposed_end": 5207,
    "setlist_index": 7,
-   "support": 0.0
+   "support": 0,
+   "reviewed": true
   },
   {
-   "start": 5207.0,
-   "end": 5527.0,
+   "start": 4951.9,
+   "end": 5201.9,
+   "label": "740fcbf5-073e-497a-b3b9-5d90082b85e3",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 7,
+   "support": 0,
+   "reviewed": true
+  },
+  {
+   "start": 5201.9,
+   "end": 5254.6,
    "label": "Not Singing",
-   "proposed_start": 5207.0,
-   "proposed_end": 5527.0
+   "proposed_start": 5207,
+   "proposed_end": 5527,
+   "reviewed": true
   },
   {
-   "start": 5527.0,
-   "end": 5897.0,
-   "label": "749f2535-fca9-4d86-a112-a9c55caf6cc0",
-   "proposed_start": 5527.0,
-   "proposed_end": 5897.0,
-   "setlist_index": 8,
-   "support": 0.9
-  },
-  {
-   "start": 5897.0,
-   "end": 6369.0,
-   "label": "Not Singing",
-   "proposed_start": 5897.0,
-   "proposed_end": 6369.0
-  },
-  {
-   "start": 6369.0,
-   "end": 6609.0,
-   "label": "21f88b9d-be39-4bfd-9295-bdbd4c348740",
-   "proposed_start": 6369.0,
-   "proposed_end": 6609.0,
-   "setlist_index": 9,
-   "support": 1.0
-  },
-  {
-   "start": 6609.0,
-   "end": 6917.0,
-   "label": "Not Singing",
-   "proposed_start": 6609.0,
-   "proposed_end": 6917.0
-  },
-  {
-   "start": 6917.0,
-   "end": 7007.0,
-   "label": "a2693721-35cc-4475-b1f4-2c6cc11b2ff4",
-   "proposed_start": 6917.0,
-   "proposed_end": 7007.0,
-   "setlist_index": 10,
-   "support": 0.0
-  },
-  {
-   "start": 7007.0,
-   "end": 7493.0,
-   "label": "Not Singing",
-   "proposed_start": 7007.0,
-   "proposed_end": 7493.0
-  },
-  {
-   "start": 7493.0,
-   "end": 7583.0,
+   "start": 5254.6,
+   "end": 5408.5,
    "label": "Unknown Song",
-   "proposed_start": 7493.0,
-   "proposed_end": 7583.0,
-   "setlist_index": 11,
-   "support": null
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 7583.0,
-   "end": 7665.0,
+   "start": 5408.5,
+   "end": 5527,
    "label": "Not Singing",
-   "proposed_start": 7583.0,
-   "proposed_end": 7665.0
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 7665.0,
-   "end": 7871.0,
+   "start": 5527,
+   "end": 5894.1,
+   "label": "749f2535-fca9-4d86-a112-a9c55caf6cc0",
+   "proposed_start": 5527,
+   "proposed_end": 5897,
+   "setlist_index": 8,
+   "support": 0.9,
+   "reviewed": true
+  },
+  {
+   "start": 5894.1,
+   "end": 5915.7,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 5915.7,
+   "end": 5927.5,
+   "label": "749f2535-fca9-4d86-a112-a9c55caf6cc0",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 8,
+   "reviewed": true
+  },
+  {
+   "start": 5927.5,
+   "end": 5931.1,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 5931.1,
+   "end": 5938.9,
+   "label": "749f2535-fca9-4d86-a112-a9c55caf6cc0",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 8,
+   "reviewed": true
+  },
+  {
+   "start": 5938.9,
+   "end": 6245.4,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6245.4,
+   "end": 6255.8,
+   "label": "62cb9c41-9e9b-4eae-8d9d-33b2e5b7704f",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6255.8,
+   "end": 6279.8,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6279.8,
+   "end": 6284.9,
+   "label": "21f88b9d-be39-4bfd-9295-bdbd4c348740",
+   "proposed_start": null,
+   "proposed_end": null,
+   "setlist_index": 9,
+   "reviewed": true
+  },
+  {
+   "start": 6284.9,
+   "end": 6304.3,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6304.3,
+   "end": 6613.1,
+   "label": "21f88b9d-be39-4bfd-9295-bdbd4c348740",
+   "proposed_start": 6369,
+   "proposed_end": 6609,
+   "setlist_index": 9,
+   "support": 1,
+   "reviewed": true
+  },
+  {
+   "start": 6613.1,
+   "end": 6651.6,
+   "label": "Not Singing",
+   "proposed_start": 6609,
+   "proposed_end": 6917,
+   "reviewed": true
+  },
+  {
+   "start": 6651.6,
+   "end": 6672.9,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6672.9,
+   "end": 6692.2,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6692.2,
+   "end": 6694.7,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6694.7,
+   "end": 6745.9,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 6745.9,
+   "end": 7001.2,
+   "label": "a2693721-35cc-4475-b1f4-2c6cc11b2ff4",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7001.2,
+   "end": 7106.3,
+   "label": "Not Singing",
+   "proposed_start": 6917,
+   "proposed_end": 7493,
+   "reviewed": true
+  },
+  {
+   "start": 7106.3,
+   "end": 7240,
+   "label": "b20c2a0a-33f5-4e90-8792-91a63ae3750f",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7240,
+   "end": 7274.2,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7274.2,
+   "end": 7318.2,
+   "label": "b20c2a0a-33f5-4e90-8792-91a63ae3750f",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7318.2,
+   "end": 7348,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7348,
+   "end": 7378.4,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7378.4,
+   "end": 7382.6,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7382.6,
+   "end": 7396.5,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7396.5,
+   "end": 7461.8,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7461.8,
+   "end": 7476.6,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7476.6,
+   "end": 7495.4,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7495.4,
+   "end": 7511,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": 7493,
+   "proposed_end": 7583,
+   "reviewed": true
+  },
+  {
+   "start": 7511,
+   "end": 7518,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7518,
+   "end": 7523.2,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7523.2,
+   "end": 7538,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7538,
+   "end": 7542.8,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7542.8,
+   "end": 7567,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7567,
+   "end": 7580,
+   "label": "758ac328-a2b0-4718-a9ad-669921645887",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7580,
+   "end": 7664.8,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 7664.8,
+   "end": 7879.2,
    "label": "8d91d800-1efb-4b9e-9d12-823bc52d82ea",
-   "proposed_start": 7665.0,
-   "proposed_end": 7871.0,
+   "proposed_start": 7665,
+   "proposed_end": 7871,
    "setlist_index": 12,
-   "support": 0.95
+   "support": 0.95,
+   "reviewed": true
   },
   {
-   "start": 7871.0,
-   "end": 8137.0,
+   "start": 7879.2,
+   "end": 8137.5,
    "label": "Not Singing",
-   "proposed_start": 7871.0,
-   "proposed_end": 8137.0
+   "proposed_start": 7871,
+   "proposed_end": 8137,
+   "reviewed": true
   },
   {
-   "start": 8137.0,
-   "end": 8411.0,
-   "label": "3354629f-0f61-432d-8de6-4d313a5ce70b",
-   "proposed_start": 8137.0,
-   "proposed_end": 8411.0,
-   "setlist_index": 13,
-   "support": 1.0
+   "start": 8137.5,
+   "end": 8418.5,
+   "label": "Unknown Song",
+   "proposed_start": 8137,
+   "proposed_end": 8411,
+   "reviewed": true
   },
   {
-   "start": 8411.0,
-   "end": 9297.0,
+   "start": 8418.5,
+   "end": 8511.4,
    "label": "Not Singing",
-   "proposed_start": 8411.0,
-   "proposed_end": 9297.0
+   "proposed_start": 8411,
+   "proposed_end": 9297,
+   "reviewed": true
   },
   {
-   "start": 9297.0,
-   "end": 9387.0,
+   "start": 8511.4,
+   "end": 8680.3,
    "label": "2f699bfa-4b8c-4d33-8e73-f2b3d654001f",
-   "proposed_start": 9297.0,
-   "proposed_end": 9387.0,
+   "proposed_start": null,
+   "proposed_end": null,
    "setlist_index": 14,
-   "support": 0.0
+   "reviewed": true
   },
   {
-   "start": 9387.0,
-   "end": 9415.0,
+   "start": 8680.3,
+   "end": 8817.4,
    "label": "Not Singing",
-   "proposed_start": 9387.0,
-   "proposed_end": 9415.0
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 9415.0,
-   "end": 9505.0,
+   "start": 8817.4,
+   "end": 9149.2,
    "label": "24138881-69b1-49c4-afbc-4a4c79ddc4bc",
-   "proposed_start": 9415.0,
-   "proposed_end": 9505.0,
-   "setlist_index": 15,
-   "support": 0.0
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 9505.0,
-   "end": 11499.0,
+   "start": 9149.2,
+   "end": 9183,
    "label": "Not Singing",
-   "proposed_start": 9505.0,
-   "proposed_end": 11499.0
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 11499.0,
-   "end": 11589.0,
+   "start": 9183,
+   "end": 9525.2,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9525.2,
+   "end": 9550.3,
+   "label": "Not Singing",
+   "proposed_start": 9297,
+   "proposed_end": 11499,
+   "reviewed": true
+  },
+  {
+   "start": 9550.3,
+   "end": 9588.8,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9588.8,
+   "end": 9685.8,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9685.8,
+   "end": 9710.6,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9710.6,
+   "end": 9716.1,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9716.1,
+   "end": 9756.1,
+   "label": "Unknown Song",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9756.1,
+   "end": 9903.9,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9903.9,
+   "end": 9926.6,
+   "label": "e1643ad4-4418-4537-9f05-910b65b2a6f8",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 9926.6,
+   "end": 10039,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 10039,
+   "end": 10052,
    "label": "b8a8f320-5c94-48d1-bdfe-3b0287b858c9",
-   "proposed_start": 11499.0,
-   "proposed_end": 11589.0,
-   "setlist_index": 16,
-   "support": 0.0
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
   },
   {
-   "start": 11589.0,
+   "start": 10052,
+   "end": 10295.8,
+   "label": "b8a8f320-5c94-48d1-bdfe-3b0287b858c9",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 10295.8,
+   "end": 11379.7,
+   "label": "Not Singing",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 11379.7,
+   "end": 11609.1,
+   "label": "f289a450-c8e3-4c46-98d3-0f7227400f4c",
+   "proposed_start": null,
+   "proposed_end": null,
+   "reviewed": true
+  },
+  {
+   "start": 11609.1,
    "end": 11759.1,
    "label": "Not Singing",
-   "proposed_start": 11589.0,
-   "proposed_end": 11759.1
+   "proposed_start": 11499,
+   "proposed_end": 11759.1,
+   "reviewed": true
   }
  ]
 }
