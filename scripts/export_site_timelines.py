@@ -1,6 +1,6 @@
 """Write the public page's recordings (web/public/timelines/) from build_demo_timelines_fast.py --viterbi output.
 
-Keeps what the page draws: the final ranges and the per-step candidates, plus `hand` (the labels, with `name` for a song outside the DB) and `score` (share
+Keeps what the page draws: the final ranges and the per-step candidates, plus `positions` (where in which recording, scored only), `hand` (the labels, with `name` for a song outside the DB) and `score` (share
 of seconds where state and song are both right, for this timeline and for --baseline).  The page shows only recordings
 whose labels a person has fully reviewed, so any other recording is refused.  `index.json` lists every recording's
 `score.now`.
@@ -37,6 +37,8 @@ def export_timelines(
     for vid in video_ids:
         tl = json.loads((timelines / f"{vid}.json").read_text(encoding="utf-8"))
         out = {k: tl[k] for k in ("video_id", "title", "duration_s", "model", "hop_s", "ranges")}
+        if "positions" in tl:
+            out["positions"] = tl["positions"]
         if model_label is not None:
             out["model"] = model_label
         out["steps"] = [{"c": s["c"], "k": s["k"]} for s in tl["steps"]]

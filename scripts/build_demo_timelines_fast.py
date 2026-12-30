@@ -18,6 +18,7 @@ import resource
 import sys
 import time
 from dataclasses import replace
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -25,12 +26,14 @@ import torch
 
 from live_caught import gpu_batch as GB
 from live_caught.catalog import SongCatalog
-from live_caught.dbbuild import model_id
+from live_caught.dbbuild import model_id, source_key
 from live_caught.frontend import LogFreqConfig, LogFreqFrontend
 from live_caught.models import load_encoder
 from live_caught.pcm_cache import load_pcm_16k
+from live_caught.position import unpack_rows
 from live_caught.range_eval import final_timeline
 from live_caught.singing import DEFAULT_CKPT, SingingHead, smooth_singing
+from live_caught.song_position import follow_positions
 from live_caught.stream_replay import CTX, HOP_S, PIPELINE_OVERRIDES, TrackDB, VodTables, replay
 from live_caught.tracking import StreamTrackerConfig
 from live_caught.vectordb import ExternalVectorDB
@@ -62,6 +65,27 @@ def sha256_file(p: Path) -> str:
 
 def load_model(path: Path):
     return load_encoder(path, "cuda").eval()
+
+
+def positions(tl: dict, cqt: np.ndarray, db: ExternalVectorDB, works: Path) -> list[dict]:
+    """follow_positions with each recording named by its source key, which stays the same between DB versions."""
+    rows = lru_cache(None)(lambda aid: torch.from_numpy(unpack_rows(db._level_rows[aid])).float() if aid in db._level_rows else None)
+    out = follow_positions(tl["live"], tl["observations"], torch.from_numpy(np.asarray(cqt)), rows)
+    shown = {p["s"] for p in out if p["aid"] is not None}
+    row_sids, row_aids = np.concatenate(db._row_sids), np.concatenate(db._row_aids)
+    names = {}
+    for w in map(json.loads, filter(str.strip, works.read_text(encoding="utf-8").splitlines())):
+        if w["id"] not in shown:
+            continue
+        sid = db._sid_to_idx[w["id"]]
+        aids = np.unique(row_aids[row_sids == sid]).tolist()
+        # build_db.py adds a work's sources in this order
+        keys = [source_key(u) for _, u in sorted(w["sources"].items())]
+        if len(aids) == len(keys):
+            names |= dict(zip(aids, keys))
+        else:  # a source without embeddings was left out of the DB, and which one is not recorded
+            print(f"{w['id']}: {len(aids)} recordings in the DB, {len(keys)} in {works}: position left unnamed")
+    return [{"t": p["t"], "s": p["s"], "zero": p["zero"], "src": names.get(p["aid"])} for p in out]
 
 
 def main() -> None:
@@ -171,7 +195,10 @@ def main() -> None:
     out = {"video_id": a.video_id, "title": title, "duration_s": dur, "model": a.model.stem, "hop_s": HOP_S,
            "segments": tl["segments"], "steps": tl["steps"]}
     if a.emit_live:
+        t = pc()
         out["live"] = tl["live"]
+        out["positions"] = positions(tl, cqt_np, db0, a.works)
+        T["positions"] = pc() - t
     p_sing = p.cpu().numpy() if p is not None else None
     if p_sing is not None:
         for k, st in enumerate(out["steps"]):

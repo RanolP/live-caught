@@ -142,10 +142,11 @@ def track_vod(
     """The stream tracker loop: one tracker per context, the step from the shortest locked 8/16/24 s context (24 s
     when none is locked), `live` from the shortest locked context of all (5 s fast-lock first), then finalize.
 
-    Returns {"segments", "steps", "live"} in the timeline JSON format (steps without p)."""
+    Returns {"segments", "steps", "live"} in the timeline JSON format (steps without p), plus "observations": every
+    context's WindowObservation, for song_position."""
     ctxs = tuple(sorted(ctxs))
     trackers = {c: Stage3StreamTracker(db, uuid_to_aids, cat, cfg) for c in ctxs}
-    chosen, steps, live = [], [], []
+    chosen, steps, live, observations = [], [], [], []
     for i in range(n):
         t_start = i * HOP_S
         work = {c: (get_q(i, c), get_cands(i, c)) for c in ctxs}
@@ -156,6 +157,7 @@ def track_vod(
             q_sig, cands = work[c]
             obs = trackers[c].step(t_start, t_start + c, q_sig, cands)
             res[c] = (obs, cands, trackers[c].active_song is not None and obs.tracked)
+            observations.append(obs)
         if after_step is not None:
             after_step(i)
         pick = next((c for c in PICK_CTX if res[c][2]), None)
@@ -188,6 +190,7 @@ def track_vod(
         ],
         "steps": steps,
         "live": live,
+        "observations": observations,
     }
 
 

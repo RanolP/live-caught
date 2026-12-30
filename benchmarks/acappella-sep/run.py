@@ -489,7 +489,7 @@ def quality(vid: str, hand) -> dict:
 
 
 def cmd_score(_a) -> None:
-    from score_site_eval import BOUNDARIES, TRUST, ranges, rows
+    from score_site_eval import POSITIONS as BOUNDARIES, TRUST, ranges, rows
 
     clamp = lambda v: max(-1.0, min(1.0, v))  # noqa: E731
 

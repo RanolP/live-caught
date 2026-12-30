@@ -19,7 +19,7 @@ Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short
 
 ## Benchmark Summary (`v0.8.0-pre.2`)
 
-[LiveSingRangeEval](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over the two `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
+[LiveSingRangeEval 1.0.1](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over the two `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
 
 | Row | `v0.5.0` | `v0.6.0` | `v0.7.0` | `v0.7.1` | `v0.7.2` | `v0.8.0-pre.1` | **`v0.8.0-pre.2`** |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -29,8 +29,9 @@ Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short
 | Songs outside the database flagged | 86.6% | 92.9% | 92.9% | 92.9% | 92.9% | 92.9% | 92.9% |
 | No misidentification | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
 | No false alarm | 74.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| Boundary score | −28.6% | −8.7% | 34.9% | 34.9% | 34.9% | 39.2% | 39.2% |
-| Songs found in one piece | 81.2% | 90.8% | 93.7% | 93.7% | 93.7% | 96.7% | 96.7% |
+| Boundary Detection | −28.6% | −8.7% | 34.9% | 34.9% | 34.9% | 39.2% | 39.2% |
+| Song Consolidation | 81.2% | 90.8% | 93.7% | 93.7% | 93.7% | 96.7% | 96.7% |
+| Position Detection | 90.7% | 95.9% | 95.9% | 95.9% | 95.9% | 94.2% | **96.4%** |
 
 ## Benchmark Summary (`v0.5.0`)
 
@@ -119,6 +120,14 @@ uv run python scripts/release.py v0.8.0 --weights encoder.pt --head head.pt --st
 The build writes the versioned assets to `artifacts/release/`, updates the site timelines and eval tables, and puts `SHA256SUMS` and `notes.md` in `data/release_build/v0.8.0/`. Add `--out data/release_build/test` to preview all outputs in that directory. For a pipeline-only release, `--reuse-assets-from v0.6.0` uses the existing inputs (weights, head, DB, catalog) under their original filenames and exports the ONNX encoders from them under the new version. Pass `--merges merge_map.json` if the reviewed labels need a work ID remap.
 
 Commit the site and README updates before repeating the build with `--publish` on a clean `main`. That option pushes `main`, creates the GitHub release, and dispatches the Pages deploy from `main`. With `--publish --prerelease` the release is marked as a pre-release and the live site stays as it is.
+
+The LiveSingRangeEval labels have their own release, tagged `LSREval@<version>`. Set the version and the recordings in [`configs/lsreval.json`](./configs/lsreval.json), then run:
+
+```bash
+uv run python scripts/release_eval.py
+```
+
+The archive, `SHA256SUMS` and `notes.md` go to `data/release_build/LSREval_<version>/`. `--publish` on a clean `main` pushes `main` and creates the GitHub release. It does not deploy the site or become the latest release.
 
 ## Release Assets (`v0.5.0`)
 Download from GitHub Releases:

@@ -7,6 +7,7 @@ This benchmark scores live-caught's encoder, five public version-matching models
 | Label | Checkpoint |
 |---|---|
 | live-caught v0.7.2 | `artifacts/release/cqt_resnet_p_db_only_8s_v0.6.0.pt`, sha256 `b3ee69c169a85ebc478b9d39f7babbb8c9a4bed3d7ba9cbcb7f8d6d73de7d850` |
+| live-caught v0.8.0-pre.2 | `artifacts/release/cqt_resnet_p_db_only_8s_v0.8.0-pre.2.pt`. The run read `artifacts/gate1/B3_step15000.pt`, sha256 `15c8a5c170bdbc2a9986a2b5a10a10726fbf67976daae69593e20a4ac8e24509`, whose weights are identical. Results are in `results/B3.json`. |
 | CLEWS, CQTNet, DVINet+, CoverHunterC, ByteCover2x | Sony's Zenodo bundle 15045900 (CLEWS repo commit `517de186`). These are the same weights-only state dicts as `benchmarks/same-db-baselines`. |
 | Re-MOVE (setlist_id) | `furkanyesiler/setlist_id` weights (Re-MOVE h5 at setlist_id commit 9304dd8 and the crema 0.1.0 chord model from its PyPI sdist), fetched to `artifacts/benchmarks/remove/` by `remove.py fetch` and sha256-checked. `benchmarks/remove/remove.py` builds both networks in code and reads the h5 weights with h5py, with no `load_model`, `model_from_config` or unpickling. It runs on tensorflow-cpu 2.2 in the python 3.8 uv project `benchmarks/remove/`. |
 | hashprint (Tsai 2017) | No released model: `benchmarks/hashprint/hashprint.py` implements the paper (Tsai, Prätzlich and Müller, IEEE TMM 2017, `artifacts/benchmarks/hashprint/paper/LiveSongID_TMM17.pdf`) and learns its 64 filters on each protocol's reference set. |
@@ -68,6 +69,11 @@ These numbers come from `run.py score`, which reads `results/*.json` only. "Embe
 | live-caught v0.7.2 | s1_m1 | 0.245 | 36.31 | 0.175 | 0.278 | 19.56 | 0.188 | 41 | 158 |
 | live-caught v0.7.2 | s1_m5 | 0.210 | 35.19 | 0.119 | 0.264 | 20.20 | 0.163 | 41 | 158 |
 | live-caught v0.7.2 | s1_m9 | 0.194 | 35.36 | 0.106 | 0.253 | 19.88 | 0.150 | 41 | 158 |
+| live-caught v0.8.0-pre.2 | maxcos | 0.452 | 16.25 | 0.362 | 0.514 | 8.78 | 0.412 | 33 | 154 |
+| live-caught v0.8.0-pre.2 | meanpool | 0.478 | 19.39 | 0.419 | 0.546 | 10.97 | 0.475 | 33 | 154 |
+| live-caught v0.8.0-pre.2 | s1_m1 | 0.458 | 12.92 | 0.362 | 0.516 | 7.81 | 0.412 | 33 | 154 |
+| live-caught v0.8.0-pre.2 | s1_m5 | 0.433 | 11.59 | 0.319 | 0.516 | 7.36 | 0.412 | 33 | 154 |
+| live-caught v0.8.0-pre.2 | s1_m9 | 0.416 | 11.99 | 0.325 | 0.492 | 7.99 | 0.388 | 33 | 154 |
 | CLEWS | native | **0.953** | **2.13** | **0.944** | **0.965** | 1.57 | **0.963** | 72 | 957 |
 | CLEWS | maxcos | 0.943 | 2.22 | 0.925 | 0.952 | 1.62 | 0.938 | 72 | 957 |
 | CLEWS | meanpool | 0.891 | 2.92 | 0.869 | 0.916 | 1.70 | 0.887 | 72 | 957 |
@@ -159,7 +165,7 @@ uv run python -I benchmarks/covers80/run.py score          # reprints the table 
 
 - The baseline checkpoints are DiscogsVI-trained. Our CQTNet and ByteCover2x numbers are therefore not reproductions of the SHS100K-trained published models.
 - `s1_m*` is Stage 1 only. The live pipeline's Stage-2 alignment and lock are not run here, because Covers80 has no stream to lock onto.
-- Our encoder was trained for 8 s windows of live singing streams and was not tuned for Covers80. Mean-pooling scores best for it here (p160 MAP 0.330). The pipeline's own Stage-1 rule scores lower as CTX grows.
+- Our encoder was trained for 8 s windows of live singing streams and was not tuned for Covers80. Mean-pooling scores best for it here (p160 MAP 0.330 for v0.7.2, 0.478 for v0.8.0-pre.2). The pipeline's own Stage-1 rule scores lower as CTX grows.
 - CoverHunterC is far below the other baselines (p160 MAP 0.449), but its encoder check passes (P@1 0.975). We report it as measured.
 - hashprint is built for matching live versions of one artist's songs against that artist's studio recordings. Covers80 covers are by different artists, often in another key, tempo and arrangement, so its low score (p160 MAP 0.408) is expected for the method. Its self-check passes.
 - hashprint deviates from the paper in these ways:

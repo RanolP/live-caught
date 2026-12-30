@@ -5,7 +5,8 @@ Evaluation of live-caught on full, uncut stream VODs: every time range of a VOD 
 ## Decided (2026-12-09)
 
 - **Name**: `LiveSingRangeEval`.
-- **Label per time range**: exactly one of `song_id` (a UUID in `catalog/works.jsonl`), `Unknown Song` (singing a song that is not in the DB), `Not Singing` (talk, silence, background music).
+- **Dataset version**: `1.0.1` ("이 데이터셋을 1.0.1로 부르자", 2026-12-30). The hand-labelled VODs are `3TCowdo4WN4` and `8Xlc9NOKjMY` (`dev`) and `y6AVt4Q3aCg` (`test`, labelled 2026-12-30). The other files in `eval/live_sing_range/` are machine drafts.
+- **Label per time range**: exactly one of `song_id` (a UUID in `catalog/works.jsonl`), `Unknown Song` (singing a song that is not in the DB), `Not Singing` (talk, silence, background music, and a recording of the streamer's own cover played on stream, however loud: "조금 크게 튼 자기 커버임. 가창이 아닌 것", 2026-12-30).
 - **Data use**: evaluation only, never model training (see `docs/model-design.md` §5.1). VOD audio stays local and is never hosted or committed.
 - **Ground-truth workflow**:
   1. The streamer's SongStudio setlist (`api.songstudio.live/api/v1/artist-profiles/<slug>/performances/<id>`) is the draft of which songs were sung and in what order. It carries no per-song timestamps and no VOD link.
@@ -37,11 +38,15 @@ The eval table on the site (`web/index.html`, section `#eval`) compares model ve
   - Database songs found: share of hand DB-song ranges whose most-covering predicted label is that same `song_id`.
   - Songs outside the database flagged: share of hand `Unknown Song` ranges whose most-covering predicted label is `Unknown Song`.
   - No misidentification: 1 − (seconds a wrong `song_id` is named) / 10.
-  - No false alarm: 1 − 10 × (seconds a DB song is named over hand `Not Singing` / `Unknown Song`) / (seconds of hand DB songs). A predicted range that also overlaps the same song in the hand labels is skipped: running past that song's end is a boundary error, scored only by the boundary score. This replaced the earlier "−100% per 20 s" form, which penalised one overrun in both this row and the boundary score.
-- **Boundaries rows**
-  - Boundary score: mean over every start and end of max(−1, 1 − |error| / 2.5 s).
-  - Songs found in one piece: share of hand ranges covered by exactly one predicted piece.
-- **Overall**: half the mean of the Trust rows plus half the mean of the Boundaries rows, each row clamped to [−1, 1].
+  - No false alarm: 1 − 10 × (seconds a DB song is named over hand `Not Singing` / `Unknown Song`) / (seconds of hand DB songs). A predicted range that also overlaps the same song in the hand labels is skipped: running past that song's end is a boundary error, scored only by Boundary Detection. This replaced the earlier "−100% per 20 s" form, which penalised one overrun in both this row and Boundary Detection.
+- **Positions rows**
+  - Boundary Detection: mean over every start and end of max(−1, 1 − |error| / 2.5 s).
+  - Song Consolidation: share of hand ranges covered by exactly one predicted piece.
+  - Position Detection: of the seconds a hand song is named inside its range, the share in which the shown place in the original is within 1 s of the true one. It uses the live output, so nothing at time t uses audio after t. A place shown for a recording the stream does not match counts as wrong. A song that is never named does not count here; Database songs found covers it.
+    - Truth: `eval/song_positions.json`, the stream time at which each recording would have started, found by matching the stream audio with that recording. `null` marks a recording that does not match.
+    - Releases: every column runs that release's weights and DB through the current rule (`src/live_caught/song_position.py`); the outputs are in `eval/release_positions.json`. `v0.7.0` to `v0.7.2` share one set of weights and one DB. Only the `v0.8.0-pre.2` DB has band levels, so the older ones stop at the voting step.
+    - The rule was corrected on A1 after its first score, which moved `v0.8.0-pre.2` from 79.5% to 96.4%.
+- **Overall**: half the mean of the Trust rows plus half the mean of Boundary Detection and Song Consolidation, each row clamped to [−1, 1]. Position Detection is left out, so Overall stays comparable with the values already published.
 
 ## Draft (not yet decided)
 

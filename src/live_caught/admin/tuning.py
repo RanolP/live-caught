@@ -157,6 +157,7 @@ def replay_vod(cache_dir: Path, cfg: StreamTrackerConfig, db=None, cat=None, wit
         st["p"] = round(float(vc.p[k]), 3)
     m = vc.meta
     out = {"video_id": m["video_id"], "duration_s": m.get("duration_s"), "hop_s": HOP_S, "model": m.get("model")}
+    tl.pop("observations")
     out |= tl
     out["cost"] = m.get("cost")  # cost of the production run the cache came from (replay cost is in stats)
     stats = {"load_s": round(t_load, 2), "wall_s": round(time.perf_counter() - t0, 2), "align_hits": rs["hits"],

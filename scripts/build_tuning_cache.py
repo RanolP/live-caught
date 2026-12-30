@@ -71,6 +71,7 @@ def finish_vod(vid: str, tmp: Path, out: Path, cands: dict, align: dict, meta: d
     (tmp / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
     vc = TU.VodCache(tmp)
     tl, loop = replay(vc, _W["db"], _W["uuid_to_aids"], _W["cat"], _W["cfg"])
+    tl.pop("observations")
     for k, st in enumerate(tl["steps"]):
         st["p"] = round(float(vc.p[k]), 3)
     meta["cost"]["cpu_s"] = round(meta["cost"]["cpu_s"] + time.process_time() - c0, 1)

@@ -74,6 +74,7 @@ BASELINES = {  # benchmarks/same-db-baselines/models.json: shingle length L (s),
 # tensorflow-cpu), hashprint = benchmarks/hashprint/hashprint.py covers80.  Both write emb/<model>/scores.npz here.
 EXTERNAL = {"remove": "Re-MOVE (setlist_id)", "hashprint": "hashprint (Tsai 2017)"}
 LABELS = {"ours": "live-caught v0.7.2",  # v0.7.2 ships the v0.6.0 encoder weights unchanged (README "Release Assets (v0.7.2)")
+          "B3": "live-caught v0.8.0-pre.2",  # released from artifacts/gate1/B3_step15000.pt, same weights
           **{k: v["label"] for k, v in BASELINES.items()}, **EXTERNAL}
 ORDER = ["ours", *BASELINES, *EXTERNAL]
 # Published Covers80 numbers (MAP, MR1, protocol, source).  Different checkpoints from the ones run here: these are the
@@ -507,7 +508,9 @@ def table(results: list[dict]) -> None:
 
 
 def cmd_score(_a) -> None:
-    res = [json.loads((RESULTS / f"{m}.json").read_text()) for m in ORDER if (RESULTS / f"{m}.json").exists()]
+    res = [json.loads((RESULTS / f"{m}.json").read_text()) for m in ["ours", "B3", *ORDER[1:]] if (RESULTS / f"{m}.json").exists()]
+    for r in res:
+        r["label"] = LABELS[r["model"]]
     missing = [m for m in ORDER if not (RESULTS / f"{m}.json").exists()]
     table(res)
     if missing:

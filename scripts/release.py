@@ -36,17 +36,20 @@ SCORE_ROWS = {
     "Songs outside the database flagged": "unk_marked",
     "No misidentification": "no_misid",
     "No false alarm": "no_false",
-    "Boundary score": "bscore",
-    "Songs found in one piece": "one_piece",
+    "Boundary Detection": "bscore",
+    "Song Consolidation": "one_piece",
+    "Position Detection": "position",
 }
 
 
-def pct(score: float) -> str:
+def pct(score: float | None) -> str:
+    if score is None:
+        return "N/A"
     number = f"{score * 100:.1f}"
     return number.replace("-", "−") + "%"
 
 
-def edit_html(html: str, version: str, scores: dict[str, float]) -> str:
+def edit_html(html: str, version: str, scores: dict[str, float | None]) -> str:
     table = re.search(r'(<table id="eval-releases">)(.*?)(</table>)', html, re.S)
     if table is None:
         raise SystemExit("web/index.html: missing #eval-releases table")
@@ -77,7 +80,7 @@ def edit_html(html: str, version: str, scores: dict[str, float]) -> str:
     return html[:table.start(2)] + body + html[table.end(2):]
 
 
-def edit_readme(readme: str, version: str, scores: dict[str, float]) -> tuple[str, str]:
+def edit_readme(readme: str, version: str, scores: dict[str, float | None]) -> tuple[str, str]:
     section = re.search(
         r"^## Benchmark Summary \(`v[^`]+`\)\n(?P<intro>.*?)^(?P<table>\| Row \|[^\n]*\n(?:\|[^\n]*\n)+)",
         readme, re.M | re.S,
@@ -106,7 +109,7 @@ def edit_readme(readme: str, version: str, scores: dict[str, float]) -> tuple[st
         if len(cells) != len(versions):
             raise SystemExit(f"README.md: unexpected column count for {label!r}")
         notes.append("| " + " | ".join([label, *cells]) + " |")
-        numbers = [float(cell.rstrip("%").replace("−", "-")) for cell in cells]
+        numbers = [float("-inf") if cell == "N/A" else float(cell.rstrip("%").replace("−", "-")) for cell in cells]
         if numbers[-1] > max(numbers[:-1], default=float("-inf")):
             cells[-1] = f"**{cells[-1]}**"
         lines.append("| " + " | ".join([label, *cells]) + " |")

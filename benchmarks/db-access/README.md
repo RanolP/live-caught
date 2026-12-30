@@ -44,7 +44,7 @@ The labelled song is ranked first / is among the candidates, in % of windows:
 - Both causes of the recall gap count: the 16-byte vectors and probing only 2 leaves.
 - The site's scores come from the exact index, so these byte counts do not describe the system that earned them. The effect on the final timeline is not measured.
 
-The site's rows "Reference data read, first 30 min" and "Read requests, first 30 min" are the v0.7.2 DB (16 bytes, `nprobe=8`, opening included; `first_30min` in `results/v0.7.2.json`), mean of A1 (10.6 MB, 530 requests) and A2 (13.3 MB, 715 requests). The first 30 minutes hold most of the reads, because blobs are kept. The other models load their whole reference DB once, so their figures are its size and one request.
+The site's rows "Reference data read, first 30 min" and "Read requests, first 30 min" are the v0.8.0-pre.2 DB (32 bytes, `nprobe=8`, opening included; `first_30min` in `results/v0.8.0-pre.2.json`, run with `--settings keep_reads_nprobe8`), mean of A1 (18.7 MB, 897 requests) and A2 (20.9 MB, 1,029 requests). The v0.7.2 DB (16 bytes) read 12.0 MB in 622 requests. The first 30 minutes hold most of the reads, because blobs are kept. The other models load their whole reference DB once, so their figures are its size and one request.
 
 ## Reproduce
 

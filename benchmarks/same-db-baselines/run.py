@@ -52,7 +52,8 @@ MODEL = REL / "cqt_resnet_p_db_only_8s_v0.6.0.pt"
 HEAD = REL / "singing_head_v0.6.0.pt"
 VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2"}
 AUDIO = ROOT / "data/demo_vods"
-SITE = ROOT / "web/public/timelines"
+SITE = ROOT / "web/public/timelines"  # ranges of the newest release; v0.7.2's are frozen in results/ours/v0.7.2
+NEWEST = "v0.8.0-pre.2"
 SR = 16000
 WIN = 20.0  # model shingle (s): CLEWS 20, coverhunterc 20, cqtnet / dvinetp / bytecover2x 150 (their configuration.yaml)
 HOP = 5.0  # shingle hop for the native variant (inference.py default 5; 30 for the 150 s models, see MODELS)
@@ -539,25 +540,23 @@ def cmd_measure(a) -> None:
 
 
 def cmd_measure_ours(a) -> None:
-    """Our v0.6.0 encoder (+ singing head) in torch, the same way cmd_measure times CLEWS: GPU ms per 8 s window at
+    """Our encoder of release a.release (+ singing head) in torch, the same way cmd_measure times CLEWS: GPU ms per 8 s window at
     batch a.bs (bf16 autocast, as encode_gpu runs it) and batch 1; 1-thread CPU fp32 ms per window at batch 1, encoder
     alone and the log-CQT frontend for 8 s of audio alone.  The release figure (9.19 ms) is ONNX QUInt8, not torch."""
     import torch
 
     repo_setup()
     from live_caught.frontend import LogFreqConfig, LogFreqFrontend
-    from live_caught.models import CQTResNetPrecision
+    from live_caught.models import load_encoder
     from live_caught.singing import SingingHead
 
     torch.manual_seed(0)
-    sd = torch.load(MODEL, map_location="cpu", weights_only=True)
+    weights = REL / f"cqt_resnet_p_db_only_8s_{a.release}.pt"
 
     def mk(dev):
-        m = CQTResNetPrecision(base_c=sd["stem.0.weight"].shape[0]).to(dev).eval()
-        m.load_state_dict(sd)
-        return m
+        return load_encoder(weights, dev).eval()
 
-    mg, hg = mk("cuda"), SingingHead(HEAD).net.cuda().eval()
+    mg, hg = mk("cuda"), SingingHead(REL / f"singing_head_{a.release}.pt").net.cuda().eval()
     n_par = sum(p.numel() for p in mg.parameters())
     n_head = sum(p.numel() for p in hg.parameters())
     torch.set_num_threads(1)
@@ -605,13 +604,14 @@ def cmd_measure_ours(a) -> None:
         res["cpu1_b1"].append(run(x[:1], "cpu", 20))
         res["gpu_b1"].append(run(x[:1], "cuda", 50))
         res["cpu1_frontend_8s"].append(front(20))
-    out = {"params": n_par, "head_params": n_head, "emb_dim": 128, "threads": torch.get_num_threads(),
-           "release_onnx_quint8_cpu1_ms": 9.19}
+    out = {"params": n_par, "head_params": n_head, "emb_dim": 128, "threads": torch.get_num_threads()}
+    if a.release == "v0.6.0":
+        out["release_onnx_quint8_cpu1_ms"] = 9.19
     for k, v in res.items():
         out[k] = {"median_ms": float(np.median(v)), "min": float(min(v)), "max": float(max(v)), "n": len(v)}
     print(json.dumps(out, indent=1))
     (RESULTS / "ours").mkdir(parents=True, exist_ok=True)
-    (RESULTS / "ours" / "cost_ours.json").write_text(json.dumps(out, indent=1))
+    (RESULTS / "ours" / ("cost_ours.json" if a.release == "v0.6.0" else f"cost_ours_{a.release}.json")).write_text(json.dumps(out, indent=1))
 
 
 # =========================================================================== repo env: shared
@@ -1054,10 +1054,10 @@ def _done(name):
 def cmd_score(_a) -> None:
     sys.path.insert(0, str(ROOT / "scripts"))
     repo_setup()
-    from score_site_eval import BOUNDARIES, TRUST, ranges, rows
+    from score_site_eval import POSITIONS as BOUNDARIES, TRUST, ranges, rows
 
     names_m = [m for m in ALL if _done(m)]
-    systems, foot = [("v0.7.2", SITE)], []
+    systems, foot = [("v0.7.2", RESULTS / "ours" / "v0.7.2"), (NEWEST, SITE)], []
     for m in names_m:
         select_model(m)
         lab, t = ALL[m]["label"], _tag(m)
@@ -1071,6 +1071,8 @@ def cmd_score(_a) -> None:
         if m not in EXTERNAL:
             foot.append((f"{lab} pipe no-fast", OUT / "pipeline_nofast"))
     legend = [
+        f"{NEWEST} searches its own DB (910 songs, 1,327 arrangements); every other column searches the v0.6.0 DB "
+        "(912 songs, 1,376 arrangements).",
         "X-native = (b): the model alone, bpwr-10 over shingle windows at 30 s hop (CLEWS and CoverHunterC 120 s windows of "
         "20 s shingles at 5 s hop; CQTNet, DVINet+, ByteCover2x one 150 s shingle per window), distance min over "
         "arrangements; song if d < t1, Unknown if t1 <= d < t2, else Not Singing.",
@@ -1116,10 +1118,10 @@ def cmd_score(_a) -> None:
     for line in legend:
         print("  " + line)
     print()
-    v = res["v0.7.2"]
-    want = [80.5, 96.1, 94.4, 92.9, 100, 100, 34.9, 93.7]
-    got = [round(v[k] * 100, 1) for k, _ in ROWS]
-    print("v0.7.2 matches README:", got == want, got)
+    for ver, want in (("v0.7.2", [80.5, 96.1, 94.4, 92.9, 100, 100, 34.9, 93.7]),
+                      (NEWEST, [83.0, 97.6, 100, 92.9, 100, 100, 39.2, 96.7])):
+        got = [round(res[ver][k] * 100, 1) for k, _ in ROWS]
+        print(f"{ver} matches README:", got == want, got)
     print()
     for m in names_m:
         select_model(m)
@@ -1361,6 +1363,7 @@ def main() -> None:
     m.add_argument("--bs", type=int, default=64)
     m.add_argument("--runs", type=int, default=5)
     mo = sp.add_parser("measure-ours")
+    mo.add_argument("--release", default="v0.6.0", help="release whose encoder and singing head are timed")
     mo.add_argument("--bs", type=int, default=16)
     mo.add_argument("--runs", type=int, default=5)
     sp.add_parser("native")

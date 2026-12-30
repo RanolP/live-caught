@@ -79,13 +79,13 @@
     <thead><tr><th scope="col"></th><th scope="col">LiveCaught</th><th scope="col">CLEWS</th><th scope="col">ByteCover2x</th><th scope="col">CQTNet</th><th scope="col">DVINet+</th><th scope="col">CoverHunter</th><th scope="col">Re-MOVE</th><th scope="col">hashprint</th></tr></thead>
     <tbody>
       <tr class="grp"><th scope="colgroup" colspan="9">Mean of window embeddings</th></tr>
-      <tr><th scope="row">Mean average precision</th><td>33.0%</td><td>89.1%</td><td>90.0%</td><td>85.7%</td><td>90.2%</td><td>49.0%</td><td>85.1%</td><td>N/A</td></tr>
-      <tr><th scope="row">Other version ranked first</th><td>25.6%</td><td>86.9%</td><td>87.5%</td><td>82.5%</td><td>87.5%</td><td>40.0%</td><td>81.9%</td><td>N/A</td></tr>
+      <tr><th scope="row">Mean average precision</th><td>47.8%</td><td>89.1%</td><td>90.0%</td><td>85.7%</td><td>90.2%</td><td>49.0%</td><td>85.1%</td><td>N/A</td></tr>
+      <tr><th scope="row">Other version ranked first</th><td>41.9%</td><td>86.9%</td><td>87.5%</td><td>82.5%</td><td>87.5%</td><td>40.0%</td><td>81.9%</td><td>N/A</td></tr>
     </tbody>
     <tbody>
       <tr class="grp"><th scope="colgroup" colspan="9">Own matching</th></tr>
-      <tr><th scope="row">Mean average precision</th><td>24.5%</td><td>95.3%</td><td>91.5%</td><td>85.5%</td><td>89.2%</td><td>44.9%</td><td>86.8%</td><td>40.8%</td></tr>
-      <tr><th scope="row">Other version ranked first</th><td>17.5%</td><td>94.4%</td><td>89.4%</td><td>81.9%</td><td>86.2%</td><td>36.2%</td><td>83.8%</td><td>35.6%</td></tr>
+      <tr><th scope="row">Mean average precision</th><td>45.8%</td><td>95.3%</td><td>91.5%</td><td>85.5%</td><td>89.2%</td><td>44.9%</td><td>86.8%</td><td>40.8%</td></tr>
+      <tr><th scope="row">Other version ranked first</th><td>36.2%</td><td>94.4%</td><td>89.4%</td><td>81.9%</td><td>86.2%</td><td>36.2%</td><td>83.8%</td><td>35.6%</td></tr>
     </tbody>
     <tbody>
       <tr class="grp"><th scope="colgroup" colspan="9">Published</th></tr>
@@ -97,34 +97,35 @@
   <p>Live streams labelled by people: every stretch is a database song, a song outside the database, or no singing. The model runs online over the whole stream, and its timeline is scored against the labels on a 0.1 s grid.</p>
   <ul>
     <li><b>Trust</b>: names no song that was not sung, misses none that was, never names the wrong one.</li>
-    <li><b>Boundaries</b>: each song found in one piece, with the right start and end.</li>
+    <li><b>Positions</b>: each song found in one piece, with the right start and end, and the right place in the song.</li>
   </ul>
   <h4>Scores by model</h4>
   <div class="tw">
   <table>
     <thead><tr><th scope="col"></th><th scope="col">LiveCaught</th><th scope="col">CLEWS</th><th scope="col">CQTNet</th><th scope="col">ByteCover2x</th><th scope="col">hashprint</th><th scope="col">DVINet+</th><th scope="col">Re-MOVE</th><th scope="col">CoverHunter</th></tr></thead>
     <tbody class="total">
-      <tr><th scope="row">Trust score<sup>1</sup></th><td>96.7%</td><td>91.0%</td><td>66.0%</td><td>65.6%</td><td>62.9%</td><td>58.6%</td><td>50.1%</td><td>35.2%</td></tr>
+      <tr><th scope="row">Trust score<sup>1</sup></th><td>98.1%</td><td>91.0%</td><td>66.0%</td><td>65.6%</td><td>62.9%</td><td>58.6%</td><td>50.1%</td><td>35.2%</td></tr>
     </tbody>
     <tbody>
       <tr class="grp"><th scope="colgroup" colspan="9">Trust</th></tr>
-      <tr><th scope="row">Time labelled correctly</th><td>96.1%</td><td>67.5%</td><td>61.9%</td><td>57.9%</td><td>72.5%</td><td>62.4%</td><td>63.5%</td><td>54.7%</td></tr>
-      <tr><th scope="row">Database songs found</th><td>94.4%</td><td>93.8%</td><td>81.9%</td><td>70.1%</td><td>70.8%</td><td>93.8%</td><td>81.9%</td><td>52.1%</td></tr>
+      <tr><th scope="row">Time labelled correctly</th><td>97.6%</td><td>67.5%</td><td>61.9%</td><td>57.9%</td><td>72.5%</td><td>62.4%</td><td>63.5%</td><td>54.7%</td></tr>
+      <tr><th scope="row">Database songs found</th><td>100.0%</td><td>93.8%</td><td>81.9%</td><td>70.1%</td><td>70.8%</td><td>93.8%</td><td>81.9%</td><td>52.1%</td></tr>
       <tr><th scope="row">Songs outside the database flagged</th><td>92.9%</td><td>93.8%</td><td>0.0%</td><td>0.0%</td><td>79.5%</td><td>0.0%</td><td>26.8%</td><td>0.0%</td></tr>
       <tr><th scope="row">No misidentification</th><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>36.5%</td><td>100.0%</td><td>100.0%</td><td>40.0%</td></tr>
       <tr><th scope="row">No false alarm</th><td>100.0%</td><td>100.0%</td><td>86.0%</td><td>100.0%</td><td>55.2%</td><td>37.1%</td><td>−21.9%</td><td>29.1%</td></tr>
     </tbody>
     <tbody>
-      <tr class="grp"><th scope="colgroup" colspan="9">Boundaries</th></tr>
-      <tr><th scope="row">Boundary score</th><td>34.9%</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
-      <tr><th scope="row">Songs found in one piece</th><td>93.7%</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+      <tr class="grp"><th scope="colgroup" colspan="9">Positions</th></tr>
+      <tr><th scope="row">Boundary Detection</th><td>39.2%</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+      <tr><th scope="row">Song Consolidation</th><td>96.7%</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
+      <tr><th scope="row">Position Detection</th><td>96.4%</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td><td>N/A</td></tr>
     </tbody>
     <tbody>
       <tr class="grp"><th scope="colgroup" colspan="9">Cost</th></tr>
-      <tr data-lower><th scope="row">Parameters</th><td>1.3M</td><td>196.8M</td><td>5.1M</td><td>202.3M</td><td>0.2M</td><td>11.5M</td><td>2.7M</td><td>2.2M</td></tr>
-      <tr data-lower><th scope="row">CPU time per window, one thread</th><td>13 ms</td><td>687 ms</td><td>478 ms</td><td>1,058 ms</td><td>14 ms</td><td>747 ms</td><td>1,265 ms</td><td>43 ms</td></tr>
-      <tr data-lower><th scope="row">Reference data read, first 30 min</th><td>12.0 MB</td><td>131.5 MB</td><td>3.9 MB</td><td>19.9 MB</td><td>1,933.0 MB</td><td>6.6 MB</td><td>1.4 MB</td><td>16.4 MB</td></tr>
-      <tr data-lower><th scope="row">Read requests, first 30 min</th><td>622</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+      <tr data-lower><th scope="row">Parameters</th><td>2.7M</td><td>196.8M</td><td>5.1M</td><td>202.3M</td><td>0.2M</td><td>11.5M</td><td>2.7M</td><td>2.2M</td></tr>
+      <tr data-lower><th scope="row">CPU time per window, one thread</th><td>14 ms</td><td>687 ms</td><td>478 ms</td><td>1,058 ms</td><td>14 ms</td><td>747 ms</td><td>1,265 ms</td><td>43 ms</td></tr>
+      <tr data-lower><th scope="row">Reference data read, first 30 min</th><td>19.8 MB</td><td>131.5 MB</td><td>3.9 MB</td><td>19.9 MB</td><td>1,933.0 MB</td><td>6.6 MB</td><td>1.4 MB</td><td>16.4 MB</td></tr>
+      <tr data-lower><th scope="row">Read requests, first 30 min</th><td>963</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
       <tr><th scope="row">Window length</th><td>8 s</td><td>20 s</td><td>150 s</td><td>150 s</td><td>6 s</td><td>150 s</td><td>120 s</td><td>20 s</td></tr>
     </tbody>
   </table>
@@ -146,14 +147,15 @@
         <tr><th scope="row">No false alarm<sup>4</sup></th><td>74.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td><td>100.0%</td></tr>
       </tbody>
       <tbody>
-        <tr class="grp"><th scope="colgroup" colspan="8">Boundaries</th></tr>
-        <tr><th scope="row">Boundary score<sup>5</sup></th><td>−28.6%</td><td>−8.7%</td><td>34.9%</td><td>34.9%</td><td>34.9%</td><td>39.2%</td><td>39.2%</td></tr>
-        <tr><th scope="row">Songs found in one piece</th><td>81.2%</td><td>90.8%</td><td>93.7%</td><td>93.7%</td><td>93.7%</td><td>96.7%</td><td>96.7%</td></tr>
+        <tr class="grp"><th scope="colgroup" colspan="8">Positions</th></tr>
+        <tr><th scope="row">Boundary Detection<sup>5</sup></th><td>−28.6%</td><td>−8.7%</td><td>34.9%</td><td>34.9%</td><td>34.9%</td><td>39.2%</td><td>39.2%</td></tr>
+        <tr><th scope="row">Song Consolidation</th><td>81.2%</td><td>90.8%</td><td>93.7%</td><td>93.7%</td><td>93.7%</td><td>96.7%</td><td>96.7%</td></tr>
+        <tr><th scope="row">Position Detection<sup>6</sup></th><td>90.7%</td><td>95.9%</td><td>95.9%</td><td>95.9%</td><td>95.9%</td><td>94.2%</td><td>96.4%</td></tr>
       </tbody>
     </table>
   </div>
 
-  <p class="foot">Mean over the two demo recordings, A1 and A2.<br><sup>2</sup> Half the mean of the Trust rows plus half the mean of the Boundaries rows, after clamping each row to between −100% and 100%.<br><sup>3</sup> −100% for every 10 s in which a wrong song is named.<br><sup>4</sup> The time a database song is named where none was sung, as a share of the time database songs were sung, scores 100% at 0%, 0% at 10% and −100% at 20%. Running past the end of a song it found counts only toward the boundary score.<br><sup>5</sup> Each start and end scores 100% when exact, 0% when 2.5 s off, and less beyond that, down to −100%. The row is their mean.</p>
+  <p class="foot">Mean over the two demo recordings, A1 and A2.<br><sup>2</sup> Half the mean of the Trust rows plus half the mean of Boundary Detection and Song Consolidation, after clamping each row to between −100% and 100%.<br><sup>3</sup> −100% for every 10 s in which a wrong song is named.<br><sup>4</sup> The time a database song is named where none was sung, as a share of the time database songs were sung, scores 100% at 0%, 0% at 10% and −100% at 20%. Running past the end of a song it found counts only toward Boundary Detection.<br><sup>5</sup> Each start and end scores 100% when exact, 0% when 2.5 s off, and less beyond that, down to −100%. The row is their mean.<br><sup>6</sup> Of the time a song is named while it is sung, the share in which the place shown in the original recording is within 1 s. Every release is measured with the current position rule. Not part of Overall.</p>
   </section>
 </main>
 <script type="module" src="/src/main.ts"></script>

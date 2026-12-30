@@ -21,6 +21,9 @@ from live_caught.pcm_cache import load_pcm_16k
 from live_caught.stream_replay import CTX, HOP_S
 
 FPS, WIN_F = 25, 200
+SETTINGS = {  # name -> keep_reads, nprobe
+    "keep_reads": (True, 2), "no_keep_reads": (False, 2), "keep_reads_nprobe8": (True, 8), "keep_reads_nprobe16": (True, 16),
+}
 
 
 def embed(audio: Path, onnx: Path, threads: int) -> np.ndarray:
@@ -135,6 +138,7 @@ def main() -> None:
     ap.add_argument("--exact", type=Path, nargs=2, metavar=("NPZ", "WORKS"), help="also compare with the exact in-memory index")
     ap.add_argument("--probe-url", help="also time Range reads from a deployed DB")
     ap.add_argument("--timelines", type=Path, default=Path("web/public/timelines"), help="hand labels for --exact")
+    ap.add_argument("--settings", nargs="+", choices=list(SETTINGS), default=list(SETTINGS), help="which client settings to replay")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--emb-cache", type=Path, default=Path("artifacts/benchmarks/db-access"))
     ap.add_argument("--out", type=Path)
@@ -147,9 +151,7 @@ def main() -> None:
             np.save(c, embed(f, a.onnx, a.threads))
         emb = np.load(c)
         vid = f.name.split(".")[0]
-        r = res[vid] = {"keep_reads": replay(a.db, emb, True), "no_keep_reads": replay(a.db, emb, False)}
-        for p in (8, 16):
-            r[f"keep_reads_nprobe{p}"] = replay(a.db, emb, True, p)
+        r = res[vid] = {s: replay(a.db, emb, *SETTINGS[s]) for s in a.settings}
         if a.exact:
             labels = json.loads((a.timelines / f"{vid}.json").read_text(encoding="utf-8"))["hand"]
             r["labelled_song_recall"] = recall(a.db, *a.exact, emb, labels)

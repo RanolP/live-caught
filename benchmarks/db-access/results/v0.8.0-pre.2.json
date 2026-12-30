@@ -1,0 +1,81 @@
+{
+ "3TCowdo4WN4": {
+  "keep_reads_nprobe8": {
+   "steps": 2813,
+   "db_total_mb": 34.52,
+   "open_kb": 421.0,
+   "kb_per_step": {
+    "mean": 7.7,
+    "median": 0.0,
+    "p95": 46.6
+   },
+   "stage1_kb_per_step": 3.2,
+   "stage2_kb_per_step": 4.5,
+   "requests_per_step": 0.4,
+   "mb_per_minute": 0.23,
+   "mb_total": 21.7,
+   "lookup_ms_per_step": {
+    "mean": 49.8,
+    "p95": 58.0
+   },
+   "mb_per_minute_by_10min": [
+    1.27,
+    0.44,
+    0.11,
+    0.08,
+    0.15,
+    0.06,
+    0.01,
+    0.02,
+    0.03,
+    0.03
+   ],
+   "first_30min": {
+    "mb": 18.7,
+    "requests": 897
+   },
+   "cache_hit_rate": 0.467,
+   "resident_mb": 23.52
+  }
+ },
+ "8Xlc9NOKjMY": {
+  "keep_reads_nprobe8": {
+   "steps": 3272,
+   "db_total_mb": 34.52,
+   "open_kb": 421.0,
+   "kb_per_step": {
+    "mean": 6.6,
+    "median": 0.0,
+    "p95": 45.2
+   },
+   "stage1_kb_per_step": 2.8,
+   "stage2_kb_per_step": 3.9,
+   "requests_per_step": 0.34,
+   "mb_per_minute": 0.2,
+   "mb_total": 21.7,
+   "lookup_ms_per_step": {
+    "mean": 50.0,
+    "p95": 58.2
+   },
+   "mb_per_minute_by_10min": [
+    1.32,
+    0.53,
+    0.2,
+    0.07,
+    0.02,
+    0.02,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.01
+   ],
+   "first_30min": {
+    "mb": 20.9,
+    "requests": 1029
+   },
+   "cache_hit_rate": 0.452,
+   "resident_mb": 23.5
+  }
+ }
+}

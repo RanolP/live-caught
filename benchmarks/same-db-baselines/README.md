@@ -8,9 +8,9 @@ Label correction, 2026-12-27: 5688.6-5950.5 s of `8Xlc9NOKjMY` was labelled Unkn
 
 ## Conditions
 
-- **DB**: `live_caught_music_db_v0.6.0` (912 songs, 1,376 arrangements). Reference audio is decoded from the same `data/opus` ranges for every model.
+- **DB**: `live_caught_music_db_v0.6.0` (912 songs, 1,376 arrangements). The v0.8.0-pre.2 column searches its own release DB instead (910 songs, 1,327 arrangements), so it differs from the other columns in DB as well as model. Reference audio is decoded from the same `data/opus` ranges for every model.
 - **VODs**: dev recordings A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`.
-- **Scorer**: the LiveSingRangeEval scorer, `scripts/score_site_eval.py`. The v0.7.2 column is `web/public/timelines` run through it and matches the README on all 8 rows.
+- **Scorer**: the LiveSingRangeEval scorer, `scripts/score_site_eval.py`. The v0.8.0-pre.2 column is `web/public/timelines` run through it, and v0.7.2's ranges are frozen in `results/ours/v0.7.2/`. The pipeline columns use v0.7.2's pipeline, so v0.7.2 is their reference.
 - **Models**: the `dvi-*` checkpoints of Zenodo record [15045900](https://zenodo.org/records/15045900), with their sha256 and sizes in `models.json`. The CLEWS code is `sony/clews` at commit `517de18676e08799b51c6597a0f2af61f7a70799`. It is cloned by `fetch` rather than declared as a dependency, because it is a script collection with no package metadata.
 
 ## Method
@@ -35,19 +35,21 @@ Thresholds of every variant are picked on A1+A2 by "Time labelled correctly", as
 
 Rows are the 8 LiveSingRangeEval rows, in percent. "Alone" is rule (b). `results/score.txt` holds every column, including (a), (c) and the no-fast pipeline variant.
 
-| Row | v0.7.2 | CLEWS alone | CLEWS in pipeline | CQTNet alone | CQTNet in pipeline | CoverHunterC alone | CoverHunterC in pipeline | DVINet+ alone | DVINet+ in pipeline | ByteCover2x alone | ByteCover2x in pipeline | Re-MOVE alone | hashprint alone |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Overall | 80.5 | 44.4 | 82.0 | 20.7 | 80.1 | -0.5 | 82.0 | 20.1 | 78.6 | 17.1 | 78.6 | 19.3 | 35.5 |
-| Time labelled correctly | 96.1 | 67.5 | 98.0 | 61.9 | 97.7 | 54.7 | 98.0 | 62.4 | 95.7 | 57.9 | 95.7 | 63.5 | 72.5 |
-| Database songs found | 94.4 | 93.8 | 100.0 | 81.9 | 93.8 | 52.1 | 100.0 | 93.8 | 88.2 | 70.1 | 88.2 | 81.9 | 70.8 |
-| Songs outside the database flagged | 92.9 | 93.8 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 26.8 | 79.5 |
-| No misidentification | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 40.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 36.5 |
-| No false alarm | 100.0 | 100.0 | 100.0 | 86.0 | 100.0 | 29.1 | 100.0 | 37.1 | 100.0 | 100.0 | 100.0 | -21.9 | 55.2 |
-| Boundary score | 34.9 | -98.1 | 34.9 | -92.5 | 33.2 | -100.0 | 34.9 | -86.6 | 33.1 | -100.0 | 33.1 | -82.1 | -15.5 |
-| Songs found in one piece | 93.7 | 93.7 | 96.7 | 43.5 | 93.3 | 27.6 | 96.7 | 49.8 | 90.4 | 37.3 | 90.4 | 59.0 | 31.8 |
-| Trust (mean of the Trust rows; the site compares the alone columns on this, since those models do not detect song boundaries) | 96.7 | 91.0 | 98.2 | 66.0 | 96.9 | 35.2 | 98.2 | 58.6 | 95.4 | 65.6 | 95.4 | 50.1 | 62.9 |
+| Row | v0.7.2 | v0.8.0-pre.2 | CLEWS alone | CLEWS in pipeline | CQTNet alone | CQTNet in pipeline | CoverHunterC alone | CoverHunterC in pipeline | DVINet+ alone | DVINet+ in pipeline | ByteCover2x alone | ByteCover2x in pipeline | Re-MOVE alone | hashprint alone |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Overall | 80.5 | 83.0 | 44.4 | 82.0 | 20.7 | 80.1 | -0.5 | 82.0 | 20.1 | 78.6 | 17.1 | 78.6 | 19.3 | 35.5 |
+| Time labelled correctly | 96.1 | 97.6 | 67.5 | 98.0 | 61.9 | 97.7 | 54.7 | 98.0 | 62.4 | 95.7 | 57.9 | 95.7 | 63.5 | 72.5 |
+| Database songs found | 94.4 | 100.0 | 93.8 | 100.0 | 81.9 | 93.8 | 52.1 | 100.0 | 93.8 | 88.2 | 70.1 | 88.2 | 81.9 | 70.8 |
+| Songs outside the database flagged | 92.9 | 92.9 | 93.8 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 26.8 | 79.5 |
+| No misidentification | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 40.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 36.5 |
+| No false alarm | 100.0 | 100.0 | 100.0 | 100.0 | 86.0 | 100.0 | 29.1 | 100.0 | 37.1 | 100.0 | 100.0 | 100.0 | -21.9 | 55.2 |
+| Boundary score | 34.9 | 39.2 | -98.1 | 34.9 | -92.5 | 33.2 | -100.0 | 34.9 | -86.6 | 33.1 | -100.0 | 33.1 | -82.1 | -15.5 |
+| Songs found in one piece | 93.7 | 96.7 | 93.7 | 96.7 | 43.5 | 93.3 | 27.6 | 96.7 | 49.8 | 90.4 | 37.3 | 90.4 | 59.0 | 31.8 |
+| Trust (mean of the Trust rows; the site compares the alone columns on this, since those models do not detect song boundaries) | 96.7 | 98.1 | 91.0 | 98.2 | 66.0 | 96.9 | 35.2 | 98.2 | 58.6 | 95.4 | 65.6 | 95.4 | 50.1 | 62.9 |
 
-Cost per window (torch fp32, median of 5 alternating runs; params exclude CQT kernels and training-only loss heads). Ours is 1.33M params, 128-d, 9.19 ms per 8 s window on one CPU thread (ONNX QUInt8).
+Cost per window (torch fp32, median of 5 alternating runs; params exclude CQT kernels and training-only loss heads). v0.7.2 is 1.33M params, 128-d, 9.19 ms per 8 s window on one CPU thread (ONNX QUInt8).
+
+v0.8.0-pre.2 has 2.67M params: encoder 1.50M, song-start net 1.14M, singing head 0.02M. An 8 s window takes 13.6 ms (encoder 12.9, frontend 0.7) in torch fp32 on one CPU thread; v0.7.2's encoder took 12.4 ms in the same session and 12.6 ms in the original one. The song-start net is not in the per-window time: it takes about 59 ms for each 60 s input. `results/ours/cost_ours_v0.8.0-pre.2.json` leaves out GPU times, because the GPU was busy with other work.
 
 | Model | Params | Dim | Window | GPU ms at batch 16 | CPU 1-thread ms | Per-row DB (164,277 rows, fp16) |
 |---|---|---|---|---|---|---|
