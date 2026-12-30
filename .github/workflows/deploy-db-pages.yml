@@ -36,7 +36,8 @@ concurrency:
 jobs:
   build:
     # a pre-release leaves the live site alone; deploy it by hand with workflow_dispatch
-    if: github.event_name != 'release' || !github.event.release.prerelease
+    # a dataset release (LSREval@...) changes nothing on the site
+    if: github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
