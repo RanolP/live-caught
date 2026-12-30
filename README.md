@@ -19,19 +19,19 @@ Lightweight, CPU-first model for detecting songs (`null | RealEntry`) from short
 
 ## Benchmark Summary (`v0.8.0-pre.2`)
 
-[LiveSingRangeEval 1.0.1](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over the two `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
+[LiveSingRangeEval 1.0.1](./docs/live-sing-range-eval.md) runs each model over a full, uncut stream as it would live and compares its timeline with hand labels on a 0.1 s grid. Scores are the mean over its three VODs, `3TCowdo4WN4` and `8Xlc9NOKjMY` (`dev`) and `y6AVt4Q3aCg` (`test`); `scripts/score_site_eval.py` computes them and the row definitions are in that doc.
 
 | Row | `v0.5.0` | `v0.6.0` | `v0.7.0` | `v0.7.1` | `v0.7.2` | `v0.8.0-pre.1` | **`v0.8.0-pre.2`** |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Overall | 56.6% | 68.6% | 80.5% | 80.5% | 80.5% | 83.0% | 83.0% |
-| Time labelled correctly | 85.4% | 93.5% | 96.1% | 96.1% | 96.1% | 97.6% | 97.6% |
-| Database songs found | 88.2% | 94.4% | 94.4% | 94.4% | 94.4% | 100.0% | 100.0% |
-| Songs outside the database flagged | 86.6% | 92.9% | 92.9% | 92.9% | 92.9% | 92.9% | 92.9% |
-| No misidentification | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| No false alarm | 74.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
-| Boundary Detection | −28.6% | −8.7% | 34.9% | 34.9% | 34.9% | 39.2% | 39.2% |
-| Song Consolidation | 81.2% | 90.8% | 93.7% | 93.7% | 93.7% | 96.7% | 96.7% |
-| Position Detection | 90.7% | 95.9% | 95.9% | 95.9% | 95.9% | 94.2% | **96.4%** |
+| Overall | 25.1% | 53.4% | 63.3% | 63.3% | 63.3% | 66.3% | 66.3% |
+| Time labelled correctly | 73.1% | 86.9% | 88.1% | 88.1% | 88.1% | 88.0% | 88.0% |
+| Database songs found | 72.9% | 78.1% | 78.1% | 78.1% | 78.1% | 80.8% | 80.8% |
+| Songs outside the database flagged | 91.1% | 82.7% | 82.7% | 82.7% | 82.7% | 95.2% | 95.2% |
+| No misidentification | −109.3% | 83.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| No false alarm | 10.6% | 38.0% | 42.6% | 42.6% | 42.6% | 33.9% | 33.9% |
+| Boundary Detection | −31.6% | −12.4% | 17.2% | 17.2% | 17.2% | 20.3% | 20.3% |
+| Song Consolidation | 72.8% | 78.4% | 79.6% | 79.6% | 79.6% | 85.6% | 85.6% |
+| Position Detection | 89.0% | 96.0% | 96.1% | 96.1% | 96.1% | 92.3% | **97.6%** |
 
 ## Benchmark Summary (`v0.5.0`)
 

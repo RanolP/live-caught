@@ -301,7 +301,7 @@ def selfcheck(torch, dev, cq, T, H, F, _clips):
 
 SAME = Path(os.environ.get("LC_BENCH_ARTIFACTS", ROOT / "artifacts/benchmarks/same-db-baselines"))
 LCACHE = SAME / "models/hashprint/cache"  # read by benchmarks/same-db-baselines/run.py native (EXTERNAL["hashprint"])
-VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2"}
+VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2", "y6AVt4Q3aCg": "test"}
 VOD_AUDIO = ROOT / "data/demo_vods"
 NAT = ((6.0, 3.0), (20.0, 5.0))  # (window s, hop s): the paper's 6 s query; a 20 s window as the second set
 B_DOWN = 3  # paper III-C downsampling for the pre-search

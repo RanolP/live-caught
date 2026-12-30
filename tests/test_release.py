@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -20,3 +21,14 @@ def test_rebuild_keeps_one_version_column_and_the_site_percentage_format(monkeyp
     assert html.count("<td>−12.3%</td>") == 1
     assert table.count(f"`{version}`") == 1
     assert "−12.3% |" in table
+
+
+def test_release_output_round_trips_the_committed_scores_file(monkeypatch, tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    monkeypatch.syspath_prepend(str(root / "scripts"))
+    from release import release_output, write_outputs
+
+    committed = root / "eval/releases/v0.8.0-pre.2.json"
+    outputs = json.loads(committed.read_text(encoding="utf-8"))
+    write_outputs(tmp_path / "out.json", {vid: release_output(out) for vid, out in outputs.items()})
+    assert (tmp_path / "out.json").read_bytes() == committed.read_bytes()

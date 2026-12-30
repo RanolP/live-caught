@@ -1,7 +1,7 @@
 """Same-DB baselines: five public version-matching models (CLEWS, CQTNet, DVINet+, CoverHunterC, ByteCover2x; Sony's
 Zenodo bundle 15045900) against live-caught v0.7.2 under one reference DB (the 1376 arrangements of
-live_caught_music_db_v0.6.0) and one eval (scripts/score_site_eval.py rows on the dev VODs A1 3TCowdo4WN4 and A2
-8Xlc9NOKjMY).  Method, results and caveats: benchmarks/same-db-baselines/README.md.
+live_caught_music_db_v0.6.0) and one eval (scripts/score_site_eval.py rows on the three recordings of
+configs/lsreval.json).  Method, results and caveats: benchmarks/same-db-baselines/README.md.
 
 Two environments.  The models run in the uv project of this directory (pyproject.toml + uv.lock, torch 2.3.1+cu121) for
 `convert`, `embed` and `measure`; the repo env (root pyproject) runs `fetch`, `refs`, `native`, `pipeline`, `freeze` and
@@ -19,8 +19,8 @@ $LC_BENCH_ARTIFACTS, default artifacts/benchmarks/same-db-baselines).  Small out
   uv run python benchmarks/same-db-baselines/run.py --model M pipeline    # the model's embeddings inside the v0.7.2 pipeline
   uv run python benchmarks/same-db-baselines/run.py freeze                # sizes.json, embed_stats.json, inputs.json into results/
 
-Thresholds of every variant are picked on A1+A2 by "Time labelled correctly", the way v0.7.2's were: A1 and A2 are
-dev recordings, so every baseline number here is a dev number.
+Thresholds of every variant are picked on the dev recordings A1 and A2 by "Time labelled correctly", the way v0.7.2's
+were.  The third recording, y6AVt4Q3aCg, is a test recording and is only scored.
 """
 from __future__ import annotations
 
@@ -50,9 +50,13 @@ WORKS = REL / "catalog_works_v0.6.0.jsonl"
 WORKS_SHA = "1b57e247c00bb8f236e586853e2b8f94805724a4faf6eb1373036acae4b2a334"
 MODEL = REL / "cqt_resnet_p_db_only_8s_v0.6.0.pt"
 HEAD = REL / "singing_head_v0.6.0.pt"
-VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2"}
+VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2", "y6AVt4Q3aCg": "test"}  # recordings of configs/lsreval.json
+DEV = ("3TCowdo4WN4", "8Xlc9NOKjMY")  # thresholds are picked on these two only
+LABELS = ROOT / "eval/live_sing_range"  # hand labels of a recording that has no site timeline
 AUDIO = ROOT / "data/demo_vods"
-SITE = ROOT / "web/public/timelines"  # ranges of the newest release; v0.7.2's are frozen in results/ours/v0.7.2
+SITE = ROOT / "web/public/timelines"  # hand labels, titles and durations of A1 and A2
+RELEASES = ROOT / "eval/releases"  # what each release of ours printed; v0.7.2 shares v0.7.0's weights and DB
+OURS = "v0.7.0"
 NEWEST = "v0.8.0-pre.2"
 SR = 16000
 WIN = 20.0  # model shingle (s): CLEWS 20, coverhunterc 20, cqtnet / dvinetp / bytecover2x 150 (their configuration.yaml)
@@ -625,8 +629,12 @@ def repo_setup():
 
 
 def site(vid):
-    d = json.loads((SITE / f"{vid}.json").read_text(encoding="utf-8"))
-    return d
+    """Title, duration and hand ranges of a recording."""
+    if (SITE / f"{vid}.json").exists():
+        return json.loads((SITE / f"{vid}.json").read_text(encoding="utf-8"))
+    d = json.loads((LABELS / f"{vid}.json").read_text(encoding="utf-8"))
+    return {"title": d.get("title", vid), "duration_s": d["duration_s"],
+            "hand": [{"start_s": x["start"], "end_s": x["end"], "label": x["label"]} for x in d["ranges"]]}
 
 
 def arr_canonical():
@@ -829,7 +837,7 @@ def cmd_native(a) -> None:
 
     out = {}
     for win_s in [w for w, _ in NAT_SETS]:
-        xs = [data[(win_s, v)] for v in VODS]
+        xs = [data[(win_s, v)] for v in DEV]
         allb = np.concatenate([x["best"][np.isfinite(x["best"])] for x in xs])
         qs = np.unique(np.quantile(allb, np.linspace(0, 1, 61)))
         qs = np.concatenate([qs, [np.inf]])
@@ -929,7 +937,8 @@ def cmd_pipeline(a) -> None:
         """(median top-1 s1 on hand Not Singing steps, median s1 of the right song on DB-song steps), ctx c."""
         neg, pos = [], []
         names = np.array([idx.idx_to_canonical_id.get(s, "") for s in range(int(idx.song_ids.max()) + 1)])
-        for vid, vt in vod_tabs.items():
+        for vid in DEV:
+            vt = vod_tabs[vid]
             Q, QL, sid, aid, off, s1 = vt[c]
             sid, s1 = sid.cpu().numpy(), s1.cpu().numpy()
             n = len(sid)
@@ -962,7 +971,7 @@ def cmd_pipeline(a) -> None:
             cands, align = GB.vod_tables(0, res, names, cfg)
             q = {c: VodTables.split_q(Q.cpu().numpy(), QL.cpu().numpy()) for c, (Q, QL, *_) in tabs[vid].items()}
             tl, _ = replay(VodTables(v["n"], q, cands, align), db, uuid_to_aids, cat, cfg, ctxs=tuple(ctx))
-            sung = smooth_singing(v["p"], *site_cfg.get("viterbi", [1, 10]))
+            sung = smooth_singing(v["p"], 1, 10)  # v0.7.2's switch bias
             tlv = {"segments": tl["segments"], "steps": [{"t": st["t"], "p": float(x)} for st, x in zip(tl["steps"], sung)]}
             rng, _ = refine_timeline(tlv, v["dur"], extract_multisignal(v["cqt_np"]), v["cqt_np"], db, uuid_to_aids)
             c = R.confusion(v["hand"], rng, v["dur"])
@@ -971,17 +980,20 @@ def cmd_pipeline(a) -> None:
                          "segments": tl["segments"], "live": tl.get("live"),
                          "ranges": [{"start_s": round(x.start, 1), "end_s": round(x.end, 1), "label": x.label} for x in rng],
                          "wall_s": round(time.perf_counter() - t, 1)}
-        return float(np.mean(rights)), outs
+        return float(np.mean([r for vid, r in zip(vods, rights) if vid in DEV])), outs
 
-    if a.ours:  # harness check: our own embeddings through this wrapper must give the site's v0.7.2 ranges
+    if a.ours:  # harness check: our own embeddings through this wrapper must give v0.7.2's ranges
         ctx = {5: 1} | dict(CTX)
         uuid_to_aids, tabs = stage1(ours_E, "ours", ctx, True)
         r, outs = run(tabs, uuid_to_aids, b, ctx)
-        same = {vid: outs[vid]["ranges"] == vods[vid]["d"]["ranges"] for vid in vods}
-        print(f"ours through the wrapper: right {r:.4f}; ranges identical to web/public/timelines: {same}")
+        ref = json.loads((RELEASES / f"{OURS}.json").read_text(encoding="utf-8"))
+        for vid in vods:  # the timeline builder rounds the stream length to whole seconds, the labels do not
+            outs[vid]["ranges"][-1]["end_s"] = min(outs[vid]["ranges"][-1]["end_s"], ref[vid]["ranges"][-1]["end_s"])
+        same = {vid: outs[vid]["ranges"] == ref[vid]["ranges"] for vid in vods}
+        print(f"ours through the wrapper: right {r:.4f}; ranges identical to eval/releases/{OURS}.json: {same}")
         if not all(same.values()):
             for vid in vods:
-                x, y = outs[vid]["ranges"], vods[vid]["d"]["ranges"]
+                x, y = outs[vid]["ranges"], ref[vid]["ranges"]
                 print(vid, len(x), len(y), [(u, w) for u, w in zip(x, y) if u != w][:3])
             raise SystemExit("harness does not reproduce v0.7.2")
         return
@@ -1047,8 +1059,8 @@ def _tag(name):
 
 def _done(name):
     select_model(name)
-    v0 = next(iter(VODS))
-    return (OUT / f"native_b_{_tag(name)}" / f"{v0}.json").exists() and (name in EXTERNAL or (OUT / "pipeline" / f"{v0}.json").exists())
+    dirs = [f"native_b_{_tag(name)}"] + ([] if name in EXTERNAL else ["pipeline"])
+    return all((OUT / d / f"{v}.json").exists() for d in dirs for v in VODS)
 
 
 def cmd_score(_a) -> None:
@@ -1057,7 +1069,7 @@ def cmd_score(_a) -> None:
     from score_site_eval import POSITIONS as BOUNDARIES, TRUST, ranges, rows
 
     names_m = [m for m in ALL if _done(m)]
-    systems, foot = [("v0.7.2", RESULTS / "ours" / "v0.7.2"), (NEWEST, SITE)], []
+    systems, foot = [("v0.7.2", RELEASES / f"{OURS}.json"), (NEWEST, RELEASES / f"{NEWEST}.json")], []
     for m in names_m:
         select_model(m)
         lab, t = ALL[m]["label"], _tag(m)
@@ -1093,19 +1105,21 @@ def cmd_score(_a) -> None:
     clamp = lambda v: max(-1.0, min(1.0, v))  # noqa: E731
     res = {}
     for name, d in systems + foot:
-        if not (d / f"{next(iter(VODS))}.json").exists():
+        if not d.exists():
             continue
+        ours = json.loads(d.read_text(encoding="utf-8")) if d.is_file() else None
         per = []
         for vid in VODS:
             s = site(vid)
-            p = json.loads((d / f"{vid}.json").read_text(encoding="utf-8"))
+            p = ours[vid] if ours else json.loads((d / f"{vid}.json").read_text(encoding="utf-8"))
             per.append(rows(ranges(s["hand"]), ranges(p["ranges"]), float(s["duration_s"])))
         mu = {k: float(np.mean([r[k] for r in per])) for k in per[0]}
         mu["overall"] = float(np.mean([clamp(mu[k]) for k in TRUST]) / 2 + np.mean([clamp(mu[k]) for k in BOUNDARIES]) / 2)
         # Version-ID models have no boundary detection, so the site compares them on Trust alone.
         mu["trust"] = float(np.mean([clamp(mu[k]) for k in TRUST]))
         res[name] = mu
-    print("dev recordings A1+A2 (thresholds of every column picked on these same two VODs)")
+    print("mean over the recordings of LiveSingRangeEval: A1, A2 (dev; thresholds of every column picked on these two) and "
+          "y6AVt4Q3aCg (test)")
     main_names = [n for n, _ in systems if n in res]
     foot_names = [n for n, _ in foot if n in res]
     for grp in [main_names[i : i + 4] for i in range(0, len(main_names), 4)] + [foot_names[i : i + 4] for i in range(0, len(foot_names), 4)]:
@@ -1118,8 +1132,8 @@ def cmd_score(_a) -> None:
     for line in legend:
         print("  " + line)
     print()
-    for ver, want in (("v0.7.2", [80.5, 96.1, 94.4, 92.9, 100, 100, 34.9, 93.7]),
-                      (NEWEST, [83.0, 97.6, 100, 92.9, 100, 100, 39.2, 96.7])):
+    for ver, want in (("v0.7.2", [63.3, 88.1, 78.1, 82.7, 100, 42.6, 17.2, 79.6]),
+                      (NEWEST, [66.3, 88.0, 80.8, 95.2, 100, 33.9, 20.3, 85.6])):
         got = [round(res[ver][k] * 100, 1) for k, _ in ROWS]
         print(f"{ver} matches README:", got == want, got)
     print()
@@ -1142,7 +1156,7 @@ def score_notes(m="clews") -> None:
     th = json.loads((OUT / "native_thresholds.json").read_text()) if (OUT / "native_thresholds.json").exists() else None
     ps = json.loads((OUT / "pipeline_summary.json").read_text()) if (OUT / "pipeline_summary.json").exists() else None
     print(f"=== {lab} ({m}): shingle {WIN:.0f} s, native hop {MODELS[m]['nat'][0][1]:.0f} s, distance {DIST} ===")
-    print("How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):")
+    print("How thresholds were picked (all on dev A1+A2; the test recording is only scored):")
     if m == "clews":
         print("  v0.7.2: as shipped (configs/site_timelines.json), tuned on A1+A2 with scripts/tune.py's grid, max mean right.")
     if th and t in th:
@@ -1200,7 +1214,7 @@ def score_notes_external(m, lab, t) -> None:
     e = EXTERNAL[m]
     th = json.loads((OUT / "native_thresholds.json").read_text()) if (OUT / "native_thresholds.json").exists() else None
     print(f"=== {lab} ({m}): native window {t} s at {e['nat'][0][1]:.0f} s hop, distance {e['dist']} ({e['script']}) ===")
-    print("How thresholds were picked (all on dev A1+A2, the same two VODs scored above; no held-out set):")
+    print("How thresholds were picked (all on dev A1+A2; the test recording is only scored):")
     if th and t in th:
         b, a_, c = th[t]["b"], th[t]["a"], th[t]["c"]
         print(f"  {lab}-native: {e['desc']}, min over a song's arrangements, per {t} s/{e['nat'][0][1]:.0f} s window; "

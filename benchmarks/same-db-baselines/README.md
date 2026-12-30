@@ -2,15 +2,15 @@
 
 Seven public baselines run against live-caught v0.7.2 under one reference DB and one scorer: five version-matching models (CLEWS, CQTNet, DVINet+, CoverHunterC, ByteCover2x) and two setlist and live-song identification methods, Re-MOVE (Yesiler et al., `furkanyesiler/setlist_id`) and hashprint (Tsai, Prätzlich and Müller, IEEE TMM 2017). CLEWS is the strongest public setlist-identification model on the ASID benchmark (Nowon 2026 eval: DAP 0.903 / DLP 0.689). ASID itself is unavailable (`docs/prior-work.md` A4), so the models are run under our own conditions instead.
 
-Result: alone, every public baseline scores 44.4 or lower Overall against 80.5 for v0.7.2 (CLEWS 44.4, hashprint 35.5, Re-MOVE 19.3). Placed inside our pipeline, the five version-matching models score 78.6 to 82.0, and CLEWS and CoverHunterC (both 82.0) beat v0.7.2 by one song; Re-MOVE and hashprint are scored alone only. Every threshold was picked on the two VODs that are scored, so all numbers are dev numbers.
+Result, mean over the three recordings of LiveSingRangeEval 1.0.1: alone under the ASID two-threshold rule, no public baseline scores above 24.0 Overall (CLEWS), against 63.3 for v0.7.2 and 66.3 for v0.8.0-pre.2. Placed inside v0.7.2's pipeline, CLEWS, CQTNet, DVINet+ and ByteCover2x score 64.9 to 66.5, all above v0.7.2, and CoverHunterC scores 39.2. Re-MOVE and hashprint are scored alone only.
 
-Label correction, 2026-12-27: 5688.6-5950.5 s of `8Xlc9NOKjMY` was labelled Unknown Song and is 야화 (`7d5c6bc3-df3a-46af-97c3-384c08fa3c88`), a DB song. v0.7.2 misses it. Every score here uses the corrected label; it took v0.7.2 from 82.4 to 80.5 and CLEWS in the pipeline from 73.5 to 82.0. Predictions and thresholds are the ones picked before the correction.
+Every column was scored again on 2026-12-30, when LiveSingRangeEval 1.0.1 added the test recording `y6AVt4Q3aCg`. The thresholds of every baseline were picked again on the 1.0.1 labels of the two dev recordings.
 
 ## Conditions
 
 - **DB**: `live_caught_music_db_v0.6.0` (912 songs, 1,376 arrangements). The v0.8.0-pre.2 column searches its own release DB instead (910 songs, 1,327 arrangements), so it differs from the other columns in DB as well as model. Reference audio is decoded from the same `data/opus` ranges for every model.
-- **VODs**: dev recordings A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`.
-- **Scorer**: the LiveSingRangeEval scorer, `scripts/score_site_eval.py`. The v0.8.0-pre.2 column is `web/public/timelines` run through it, and v0.7.2's ranges are frozen in `results/ours/v0.7.2/`. The pipeline columns use v0.7.2's pipeline, so v0.7.2 is their reference.
+- **VODs**: the three recordings of LiveSingRangeEval 1.0.1: dev recordings A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`, and test recording `y6AVt4Q3aCg`. Every number is the mean over the three.
+- **Scorer**: the LiveSingRangeEval scorer, `scripts/score_site_eval.py`. The ranges of our two columns are the released ones, `eval/releases/v0.7.0.json` (v0.7.0 to v0.7.2 give the same ranges) and `eval/releases/v0.8.0-pre.2.json`. The pipeline columns use v0.7.2's pipeline, so v0.7.2 is their reference.
 - **Models**: the `dvi-*` checkpoints of Zenodo record [15045900](https://zenodo.org/records/15045900), with their sha256 and sizes in `models.json`. The CLEWS code is `sony/clews` at commit `517de18676e08799b51c6597a0f2af61f7a70799`. It is cloned by `fetch` rather than declared as a dependency, because it is a script collection with no package metadata.
 
 ## Method
@@ -29,7 +29,7 @@ Re-MOVE and hashprint are run alone only, with the same (b)/(a)/(c) rules. They 
 - **Re-MOVE** (`benchmarks/remove/remove.py lsre`): crema-PCP of the whole VOD, then the Re-MOVE head per 120 s window at a 30 s hop (180 s, the code default, is in the footer). Each reference arrangement is one whole-recording 256-d embedding. Distance 1 - cosine (setlist_id's scoring), min over a song's arrangements. Weights are rebuilt in code from the h5 files with h5py (no `load_model`, no unpickling); tensorflow-cpu 2.2 in the python 3.8 uv project `benchmarks/remove/`.
 - **hashprint** (`benchmarks/hashprint/hashprint.py lsre`): 64 PCA filters over 121 CQT bins x 20 frames, delta over 80 frames, 64 bits per frame; filters learned on all 1,354 reference recordings. Each 6 s window at a 3 s hop (20 s at 5 s in the footer) is matched against every reference at every offset and at 9 pitch shifts (+-4 quarter tones); distance 1 - max bit agreement, min over a song's arrangements.
 
-Thresholds of every variant are picked on A1+A2 by "Time labelled correctly", as v0.7.2's were.
+Thresholds of every variant are picked on A1+A2 by "Time labelled correctly", as v0.7.2's were. `y6AVt4Q3aCg` is only scored.
 
 ## Results
 
@@ -37,15 +37,15 @@ Rows are the 8 LiveSingRangeEval rows, in percent. "Alone" is rule (b). `results
 
 | Row | v0.7.2 | v0.8.0-pre.2 | CLEWS alone | CLEWS in pipeline | CQTNet alone | CQTNet in pipeline | CoverHunterC alone | CoverHunterC in pipeline | DVINet+ alone | DVINet+ in pipeline | ByteCover2x alone | ByteCover2x in pipeline | Re-MOVE alone | hashprint alone |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Overall | 80.5 | 83.0 | 44.4 | 82.0 | 20.7 | 80.1 | -0.5 | 82.0 | 20.1 | 78.6 | 17.1 | 78.6 | 19.3 | 35.5 |
-| Time labelled correctly | 96.1 | 97.6 | 67.5 | 98.0 | 61.9 | 97.7 | 54.7 | 98.0 | 62.4 | 95.7 | 57.9 | 95.7 | 63.5 | 72.5 |
-| Database songs found | 94.4 | 100.0 | 93.8 | 100.0 | 81.9 | 93.8 | 52.1 | 100.0 | 93.8 | 88.2 | 70.1 | 88.2 | 81.9 | 70.8 |
-| Songs outside the database flagged | 92.9 | 92.9 | 93.8 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 0.0 | 92.9 | 26.8 | 79.5 |
-| No misidentification | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 40.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | 36.5 |
-| No false alarm | 100.0 | 100.0 | 100.0 | 100.0 | 86.0 | 100.0 | 29.1 | 100.0 | 37.1 | 100.0 | 100.0 | 100.0 | -21.9 | 55.2 |
-| Boundary score | 34.9 | 39.2 | -98.1 | 34.9 | -92.5 | 33.2 | -100.0 | 34.9 | -86.6 | 33.1 | -100.0 | 33.1 | -82.1 | -15.5 |
-| Songs found in one piece | 93.7 | 96.7 | 93.7 | 96.7 | 43.5 | 93.3 | 27.6 | 96.7 | 49.8 | 90.4 | 37.3 | 90.4 | 59.0 | 31.8 |
-| Trust (mean of the Trust rows; the site compares the alone columns on this, since those models do not detect song boundaries) | 96.7 | 98.1 | 91.0 | 98.2 | 66.0 | 96.9 | 35.2 | 98.2 | 58.6 | 95.4 | 65.6 | 95.4 | 50.1 | 62.9 |
+| Overall | 63.3 | 66.3 | 24.0 | 64.9 | 4.0 | 65.9 | -28.3 | 39.2 | 12.0 | 66.5 | 13.1 | 65.4 | 14.1 | 9.1 |
+| Time labelled correctly | 88.1 | 88.0 | 64.9 | 90.3 | 61.0 | 91.0 | 47.7 | 85.1 | 64.2 | 91.7 | 62.4 | 91.5 | 68.3 | 68.7 |
+| Database songs found | 78.1 | 80.8 | 87.8 | 82.8 | 72.8 | 76.6 | 46.8 | 71.0 | 80.7 | 81.8 | 80.0 | 77.7 | 73.5 | 65.4 |
+| Songs outside the database flagged | 82.7 | 95.2 | 87.5 | 82.7 | 0.0 | 82.7 | 0.0 | 82.7 | 0.0 | 82.7 | 0.0 | 82.7 | 17.9 | 69.6 |
+| No misidentification | 100.0 | 100.0 | -24.3 | 100.0 | 78.0 | 100.0 | -659.3 | -729.0 | 86.7 | 100.0 | 52.0 | 100.0 | 56.3 | -202.0 |
+| No false alarm | 42.6 | 33.9 | 45.8 | 44.3 | -58.1 | 67.2 | -236.2 | 38.0 | -7.4 | 59.9 | 54.8 | 61.9 | -2.7 | -46.8 |
+| Boundary score | 17.2 | 20.3 | -98.1 | 16.2 | -90.8 | 17.5 | -100.0 | 13.0 | -90.5 | 17.4 | -95.7 | 16.2 | -85.6 | -16.3 |
+| Songs found in one piece | 79.6 | 85.6 | 89.3 | 83.1 | 45.3 | 79.3 | 29.0 | 73.1 | 48.6 | 82.3 | 48.3 | 80.1 | 56.8 | 30.1 |
+| Trust (mean of the Trust rows; the site compares the alone columns on this, since those models do not detect song boundaries) | 78.3 | 79.6 | 52.3 | 80.0 | 30.7 | 83.5 | -21.1 | 35.4 | 44.8 | 83.2 | 49.9 | 82.8 | 42.6 | 11.4 |
 
 Cost per window (torch fp32, median of 5 alternating runs; params exclude CQT kernels and training-only loss heads). v0.7.2 is 1.33M params, 128-d, 9.19 ms per 8 s window on one CPU thread (ONNX QUInt8).
 
@@ -74,17 +74,19 @@ CLEWS inside our pipeline costs about 2,474 s of CPU per hour of stream (0.69x r
 
 ## What the results show
 
-- **Re-MOVE and hashprint fail in opposite ways.** Re-MOVE's 120 s windows smear boundaries like the other long-window models (Boundary score -82.1) and it flags only 26.8 of songs outside the DB. hashprint's 6 s windows place boundaries better than any other alone column (-15.5) and flag 79.5 of songs outside the DB, but it misidentifies (36.5) and breaks songs into pieces (31.8 found in one piece). CLEWS has the highest Trust of the alone columns (91.0); hashprint's is 62.9.
-- **Alone, no public model places songs in time.** A 120 s or 150 s window smears each song into the talk around it, so Boundary score is negative (-86.6 to -100.0) and Time labelled correctly stays at 54.7 to 67.5. CLEWS is the only one that also flags songs outside the database (93.8); the other four flag none. Other CLEWS rules, Overall: (a) 23.9 at 120 s and 31.7 at 20 s; (c) 54.1 at 120 s and 57.2 at 20 s; (b) with 20 s windows 45.2 (against 44.4 at 120 s).
-- **In the pipeline the columns barely separate the models.** Refine, Stage-2 and the singing head dominate the final ranges, so the native columns are the discriminative comparison. Against the shipped v0.7.2 ranges (rounded to 0.1 s):
-  - CLEWS and CoverHunterC are identical to v0.7.2 on `3TCowdo4WN4` and differ in one range on `8Xlc9NOKjMY`: 5688.8-5950.2 Unknown Song then 5950.2-6139.8 Not Singing become 5688.8-5953.6 song `7d5c6bc3-df3a-46af-97c3-384c08fa3c88` then 5953.6-6139.8 Not Singing. Their final ranges are identical on both VODs although their segments differ.
-  - CQTNet has the same `8Xlc9NOKjMY` difference. On `3TCowdo4WN4`, 5443.4-5551.4 Not Singing, 5551.4-5585.8 song `65f924a3-f2fd-4c4a-bf39-58d755ecec28`, 5585.8-5632.0 Not Singing become 5443.4-5550.6 Not Singing, 5550.6-5589.6 Unknown Song, 5589.6-5632.0 Not Singing.
-  - DVINet+ and ByteCover2x have that same `3TCowdo4WN4` difference and are identical to v0.7.2 on `8Xlc9NOKjMY`.
-  - That one `8Xlc9NOKjMY` range is 야화, which v0.7.2 misses, and is the whole 80.5 to 82.0 gap (Database songs found 94.4 to 100.0). DVINet+ and ByteCover2x miss it too and also lose the `3TCowdo4WN4` song that became Unknown Song: 78.6, Database songs found 88.2.
+- **Alone, long windows do not place songs in time.** A 120 s or 150 s window smears each song into the talk around it: Boundary score is -85.6 to -100.0 for the five version-matching models and Re-MOVE, and Time labelled correctly is 47.7 to 68.3. CLEWS flags 87.5 of the songs outside the database and Re-MOVE 17.9; the other four flag none.
+- **hashprint fails the other way.** Its 6 s windows place boundaries better than any other alone column (-16.3) and flag 69.6 of the songs outside the database, but it names wrong songs (No misidentification -202.0) and breaks songs into pieces (30.1 found in one piece).
+- **Trust of the alone columns**: CLEWS 52.3, ByteCover2x 49.9, DVINet+ 44.8, Re-MOVE 42.6, CQTNet 30.7, hashprint 11.4, CoverHunterC -21.1, against 79.6 for v0.8.0-pre.2. On the test recording alone Re-MOVE is higher than v0.8.0-pre.2, 47.7 against 42.5.
+- **Other rules can score higher Overall than (b).** Rule (c), which borrows our singing head, takes CLEWS to 41.2 and hashprint with 20 s windows to 41.7. CoverHunterC with 20 s windows shows 50.0 because it names almost nothing (1.0 of the database songs found), which leaves its Boundary score undefined.
+- **In the pipeline, the dev recordings barely separate the models.** Against v0.7.2's ranges:
+  - CLEWS and DVINet+ are identical on `3TCowdo4WN4`. CQTNet and ByteCover2x turn the song at 5551.4-5585.8 s (`65f924a3-f2fd-4c4a-bf39-58d755ecec28`) into Unknown Song.
+  - All five name 야화 (`7d5c6bc3-df3a-46af-97c3-384c08fa3c88`) at 5688.8-5953.6 s of `8Xlc9NOKjMY`, which v0.7.2 leaves as Unknown Song. For CLEWS, CQTNet, DVINet+ and ByteCover2x that is the only difference on this recording.
+  - CoverHunterC also names a song at 3544.4-3574.2 s of `3TCowdo4WN4`, where none is sung, and loses the song at 4172.0-4409.8 s of `8Xlc9NOKjMY`.
+- **The test recording is hard for every column.** In the pipeline the five models find 24.2 to 48.5 of its database songs, v0.7.2 45.5 and v0.8.0-pre.2 42.4. The streamer plays many recordings of their own covers there, and No false alarm is -72.1 for v0.7.2, -98.3 for v0.8.0-pre.2 and -69.7 to 1.5 for the five models. CoverHunterC's No misidentification is -2387.0 on it, which is what takes its mean to 39.2.
 
 ## Caveats
 
-- No held-out set: thresholds were picked on the scored VODs.
+- Two of the three recordings are the ones the thresholds were picked on. Only `y6AVt4Q3aCg` is held out.
 - hashprint deviates from the paper (`artifacts/benchmarks/hashprint/paper/LiveSongID_TMM17.pdf`) in these ways:
   - A direct (Brown-style) CQT at sr 22050 and hop 272 (12.3 ms), so the 80-frame delta spans 0.99 s.
   - 129 CQT bins, so that pitch shifts are real shifts of the 121 bins the filters see.
@@ -104,7 +106,6 @@ CLEWS inside our pipeline costs about 2,474 s of CPU per hour of stream (0.69x r
 - The hashprint GPU search times come from the LSRE run logs: one run, on a GPU shared with other work. They are not a measured benchmark.
 - Not matched to the CLEWS reference setup: bpwr-10 (from the CLEWS README test command; the checkpoint config says bpwr-5), no 300 s maxlen on refs, cosine instead of nsqeuc in the in-pipeline variant, fast-lock 5 s windows repeat-padded to 20 s.
 - A zero- or repeat-padded 5 s fast-lock window is a handicap for every model here.
-- The CoverHunterC in-pipeline column equals the CLEWS one in every row (identical ranges on A1). This is plausible, because the tracker, singing head and refine are v0.7.2's and the tracker grid picked "v0.7.2 as is" for both, but it was not investigated further.
 - Checkpoints were read with a restricted unpickler (allowed globals only, omegaconf classes and `typing.Any` stubbed, every `find_class` logged) and saved as weights-only state dicts (strict round trip checked).
 
 ## Reproduce
@@ -129,7 +130,7 @@ uv run python benchmarks/same-db-baselines/run.py --model remove native
 uv run python benchmarks/same-db-baselines/run.py --model hashprint native
 ```
 
-Full rerun, for each model `M` in `clews cqtnet dvinetp coverhunterc bytecover2x`. It needs a CUDA GPU, the v0.6.0 release files in `artifacts/release/` and the dev VOD audio in `data/demo_vods/`.
+Full rerun, for each model `M` in `clews cqtnet dvinetp coverhunterc bytecover2x`. It needs a CUDA GPU, the v0.6.0 release files in `artifacts/release/` and the audio of the three recordings in `data/demo_vods/`.
 
 ```bash
 C="uv run --project benchmarks/same-db-baselines python -I"
@@ -151,4 +152,4 @@ Two environments: `convert`, `embed` and `measure` run in the uv project of this
 - `run.py`: all subcommands.
 - `models.json`: Zenodo files, sha256, pinned clews commit, per-model geometry.
 - `inputs.json`: input hashes and package versions of the run that produced `results/`.
-- `results/`: 2.6 MB, committed. Per model: predicted ranges per VOD for every variant, picked thresholds, cost, sizes. `results/score.txt` is the scored table.
+- `results/`: committed. Per model: predicted ranges per VOD for every variant, picked thresholds, cost, sizes. `results/score.txt` is the scored table.

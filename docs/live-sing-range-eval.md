@@ -31,7 +31,9 @@ Evaluation of live-caught on full, uncut stream VODs: every time range of a VOD 
 
 ## Site score table (2026-12-12)
 
-The eval table on the site (`web/index.html`, section `#eval`) compares model versions (`v0.5.0`, `v0.6.0`, `v0.7.0`), not VODs ("A1 A2에 대해 측정하지 말고 모델 버전에 대해 측정할 것"). `scripts/score_site_eval.py` computes it from the demo `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY`; every row is the mean over the two. The script scores `v0.5.0` and the current `web/public/timelines/` (the newest version); the `v0.6.0` column is the frozen output of commit `2b2b265`. Cost is neither measured nor shown yet.
+The eval table on the site (`web/index.html`, section `#eval`) compares model versions, not VODs ("A1 A2에 대해 측정하지 말고 모델 버전에 대해 측정할 것"). `scripts/score_site_eval.py` computes it from the recordings of dataset `1.0.1` (`configs/lsreval.json`): the `dev` VODs A1 `3TCowdo4WN4` and A2 `8Xlc9NOKjMY` and the `test` VOD `y6AVt4Q3aCg`. Every row is the mean over the three. `eval/releases/<version>.json` holds the ranges and places each release printed for them; `scripts/release.py` writes the file of a new release. `v0.7.0` to `v0.7.2` share one set of weights and one DB, so one file (`v0.7.0.json`) stands for all three.
+
+Scores published before 2026-12-30 were the mean over A1 and A2 only (`v0.8.0-pre.2` Overall 83.0).
 
 - **Trust rows**
   - Time labelled correctly: share of the VOD (0.1 s grid) whose class matches the hand label.
@@ -43,9 +45,9 @@ The eval table on the site (`web/index.html`, section `#eval`) compares model ve
   - Boundary Detection: mean over every start and end of max(−1, 1 − |error| / 2.5 s).
   - Song Consolidation: share of hand ranges covered by exactly one predicted piece.
   - Position Detection: of the seconds a hand song is named inside its range, the share in which the shown place in the original is within 1 s of the true one. It uses the live output, so nothing at time t uses audio after t. A place shown for a recording the stream does not match counts as wrong. A song that is never named does not count here; Database songs found covers it.
-    - Truth: `eval/song_positions.json`, the stream time at which each recording would have started, found by matching the stream audio with that recording. `null` marks a recording that does not match.
-    - Releases: every column runs that release's weights and DB through the current rule (`src/live_caught/song_position.py`); the outputs are in `eval/release_positions.json`. `v0.7.0` to `v0.7.2` share one set of weights and one DB. Only the `v0.8.0-pre.2` DB has band levels, so the older ones stop at the voting step.
-    - The rule was corrected on A1 after its first score, which moved `v0.8.0-pre.2` from 79.5% to 96.4%.
+    - Truth: `eval/song_positions.json`, the stream time at which each recording would have started, found by matching the stream audio with that recording. `null` marks a recording that does not match. A take is left out, and its time is not counted, when no recording's place could be confirmed; 18 of the 33 song takes of `y6AVt4Q3aCg` are left out.
+    - Releases: every column runs that release's weights and DB through the current rule (`src/live_caught/song_position.py`). Only the `v0.8.0-pre.2` DB has band levels, so the older ones stop at the voting step.
+    - The rule was corrected on A1 after its first score, which moved `v0.8.0-pre.2` from 79.5% to 96.4% on A1 and A2.
 - **Overall**: half the mean of the Trust rows plus half the mean of Boundary Detection and Song Consolidation, each row clamped to [−1, 1]. Position Detection is left out, so Overall stays comparable with the values already published.
 
 ## Draft (not yet decided)

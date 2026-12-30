@@ -13,7 +13,8 @@
  },
  "ground_truth": {
   "eval/live_sing_range/3TCowdo4WN4.json": "b3a75b5971ae5927e089b48f1aba5d251c85e79715f14a314967dbd481ce9c77",
-  "eval/live_sing_range/8Xlc9NOKjMY.json": "2084b946092d11f91fb8318796d1f7d0c8c33b205c08f5e629aec8407bd7f444"
+  "eval/live_sing_range/8Xlc9NOKjMY.json": "2084b946092d11f91fb8318796d1f7d0c8c33b205c08f5e629aec8407bd7f444",
+  "eval/live_sing_range/y6AVt4Q3aCg.json": "75d6eff019fe1a91d75434461b8658c7f7dd9ce89dd63990be88d1ef01d8e6a9"
  },
  "clews_repo_commit": "517de18676e08799b51c6597a0f2af61f7a70799",
  "gpu": "NVIDIA GeForce RTX 4070 Ti, 621.40",

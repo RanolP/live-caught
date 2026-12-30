@@ -1,4 +1,4 @@
-"""Build the release files, dev recordings, eval tables, and release notes."""
+"""Build the release files, recordings of LiveSingRangeEval, eval tables, and release notes."""
 
 from __future__ import annotations
 
@@ -16,8 +16,9 @@ from tempfile import TemporaryDirectory
 
 from export_onnx import RELEASE_SUFFIXES, export_onnx
 from export_site_timelines import export_timelines, work_ids
-from score_site_eval import ROOT, SITE_CONFIG, score_site
+from score_site_eval import DATASET, RELEASES, ROOT, score_release
 
+SITE_CONFIG = ROOT / "configs/site_timelines.json"
 ASSET_DIR = ROOT / "artifacts/release"
 BUILD_DIR = ROOT / "data/release_build"
 ENCODER = "cqt_resnet_p_db_only_8s_{}"
@@ -120,6 +121,19 @@ def edit_readme(readme: str, version: str, scores: dict[str, float | None]) -> t
     return readme[:section.start()] + "".join(updated) + readme[section.end():], "\n".join(notes)
 
 
+def write_outputs(path: Path, outputs: dict[str, dict]) -> None:
+    """eval/releases/<version>.json: the ranges and shown places of each recording, one recording per line."""
+    lines = (f' {json.dumps(vid)}: {json.dumps(out, separators=(",", ":"))}' for vid, out in outputs.items())
+    path.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
+
+
+def release_output(timeline: dict) -> dict:
+    return {
+        "ranges": [{"start_s": round(r["start_s"], 1), "end_s": round(r["end_s"], 1), "label": r["label"]} for r in timeline["ranges"]],
+        "positions": [{k: p[k] for k in ("t", "s", "zero", "src")} for p in timeline["positions"]],
+    }
+
+
 def digest(path: Path) -> str:
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
@@ -209,7 +223,8 @@ def main() -> None:
                 check_asset(target, checksum)
 
         config = json.loads(SITE_CONFIG.read_text(encoding="utf-8"))
-        recordings = config["recordings"]
+        shown_videos = config["recordings"].values()
+        videos = json.loads(DATASET.read_text(encoding="utf-8"))["recordings"]
         baseline = ROOT / config["baseline"]
         audio_dir = ROOT / config["audio_dir"]
         raw = stage / "raw_timelines"
@@ -219,12 +234,13 @@ def main() -> None:
         if not isinstance(merge_map, dict) or any(not isinstance(value, str) for value in merge_map.values()):
             raise SystemExit("--merges must contain a JSON object mapping merged work IDs to kept work IDs")
 
-        for video in recordings.values():
+        for video in videos:
             source = audio_dir / f"{video}.opus"
             if not source.is_file():
                 raise SystemExit(f"Missing recording audio: {source}")
+        for video in shown_videos:
             (baseline / video / "timeline.json").stat()
-        for video in recordings.values():
+        for video in dict.fromkeys([*videos, *shown_videos]):
             # The builder caches decoded audio beside the input path.
             audio = raw / f"{video}.opus"
             audio.symlink_to(audio_dir / audio.name)
@@ -237,14 +253,18 @@ def main() -> None:
         shutil.copytree(ROOT / "web/public/timelines", out)
         # The Pages build generates works.json from this checked-in catalog.
         shown = work_ids(ROOT / "catalog/works.jsonl")
-        export_timelines(recordings.values(), raw, baseline, inputs["works"], merge_map, shown, out,
+        export_timelines(shown_videos, raw, baseline, inputs["works"], merge_map, shown, out,
                          model_label=config["model_labels"].get(asset_version))
-        scores = score_site(out, baseline, recordings)["trunk"]
+        outputs = {video: release_output(json.loads((raw / f"{video}.json").read_text(encoding="utf-8"))) for video in videos}
+        scored = stage / RELEASES.relative_to(ROOT) / f"{args.version}.json"
+        scored.parent.mkdir(parents=True)
+        write_outputs(scored, outputs)
+        scores = score_release(args.version, outputs, merge_map)
         html = edit_html((ROOT / "web/index.html").read_text(encoding="utf-8"), args.version, scores)
         readme, table = edit_readme((ROOT / "README.md").read_text(encoding="utf-8"), args.version, scores)
         (stage / "web/index.html").write_text(html, encoding="utf-8")
         (stage / "README.md").write_text(readme, encoding="utf-8")
-        site_files = [*sorted((stage / "web/public/timelines").glob("*.json")), stage / "web/index.html", stage / "README.md"]
+        site_files = [scored, *sorted((stage / "web/public/timelines").glob("*.json")), stage / "web/index.html", stage / "README.md"]
         for src in site_files:
             dst = (output if args.out else ROOT) / src.relative_to(stage)
             if dst.is_file() and dst.read_bytes() == src.read_bytes():
@@ -271,10 +291,11 @@ def main() -> None:
         if not args.publish or not notes.exists():
             changes = (f"The release reuses the `{asset_version}` inputs under their original names and exports the ONNX encoders from them as `{args.version}`."
                        if args.reuse_assets_from else f"The release bundles the `{args.version}` inputs and quantized ONNX exports.")
+            dataset = json.loads(DATASET.read_text(encoding="utf-8"))["version"]
             names = "\n".join(f"- `{path.name}`" for path in checksums)
             (stage / notes.name).write_text(
                 "## LiveSingRangeEval (full uncut streams, hand-labelled)\n\n"
-                "The scores are the mean over development recordings A1 and A2. See `docs/live-sing-range-eval.md` for row definitions.\n\n"
+                f"The scores are the mean over the recordings of LiveSingRangeEval {dataset}. See `docs/live-sing-range-eval.md` for row definitions.\n\n"
                 f"{table}\n\n## What changed\n\n- {changes}\n\n## Release Assets\n\n{names}\n- `SHA256SUMS`\n",
                 encoding="utf-8",
             )

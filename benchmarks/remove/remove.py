@@ -319,7 +319,7 @@ def cmd_covers80(a):
 
 SAME = Path(os.environ.get("LC_BENCH_ARTIFACTS", ROOT / "artifacts/benchmarks/same-db-baselines"))
 LCACHE = SAME / "models/remove/cache"  # read by benchmarks/same-db-baselines/run.py native (EXTERNAL["remove"])
-VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2"}
+VODS = {"3TCowdo4WN4": "A1", "8Xlc9NOKjMY": "A2", "y6AVt4Q3aCg": "test"}
 VOD_AUDIO = ROOT / "data/demo_vods"
 NAT = ((120.0, 30.0), (180.0, 30.0))  # setlist_id README example segment 120 s / hop 30 s; code default 180 s / 30 s
 
